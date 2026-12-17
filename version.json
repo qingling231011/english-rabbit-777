@@ -1,0 +1,12 @@
+{
+  "changelogUrl": "https://raw.githubusercontent.com/qingling231011/english-rabbit-777/main/CHANGELOG.md",
+  "releaseNotes": "v1.0：首版。英语兔777词套专升本700词整套页面与功能，严格按词频顺序一天30词、26天一轮；离线语音资源包 v1 已发布，下载导入后没网也能听。",
+  "webDownloadUrl": "https://raw.githubusercontent.com/qingling231011/english-rabbit-777/main/index.html",
+  "webVersion": "1.0",
+  "voicePack": {
+    "version": "1.0",
+    "url": "https://github.com/qingling231011/english-rabbit-777/releases/download/voice-pack-v1/english-rabbit-777-voice-pack-v1.zip",
+    "size": 69155447,
+    "sha256": "1677e710fa198e0490a40799d2f6259a0de98632e0374bec498368e08bb3e259"
+  }
+}
