@@ -1842,7 +1842,10 @@
       const phEl = document.getElementById("word-popup-phonetic");
       phEl.textContent = hit.phonetic || "";
       phEl.parentElement.style.display = hit.phonetic ? "" : "none";
-      document.getElementById("word-popup-pos").textContent = hit.pos || "";
+      const posEl = document.getElementById("word-popup-pos");
+      // v1.1 词性去重：单词释义原文已带词性，不再另显词性标签；短语保留「短语」标记（释义里没有，不重复）
+      posEl.textContent = hit.pos === "短语" ? "短语" : "";
+      posEl.style.display = hit.pos === "短语" ? "" : "none";
       document.getElementById("word-popup-meaning").textContent = hit.meaning || "";
       document.getElementById("word-popup-speak-btn").textContent = hit.pos === "短语" ? "🔊 读这个短语" : "🔊 读这个单词";
       document.getElementById("word-popup-modal").classList.remove("hidden");
@@ -1940,7 +1943,7 @@
       abort: false,
       source: null
     };
-    let batchPinTop = false; // v1.39：顺序连读时是否把当前卡片顶端钉在屏幕顶端（像测验那样）；用户手动滚轮/滑动就松开，点切换快慢后重新钉住
+    let batchPinTop = false; // v1.39/v2.19同步：顺序连读时是否把当前卡片顶端钉在屏幕顶端；当前词期间用户手动滚轮/滑动就松开不抢，推进到下一个词时自动重新钉住顶齐，点切换快慢也重新钉住
     let currentAudioObj = null;
     let currentAudioCacheKey = null; // 当前播放的 audio 是否来自预加载缓存（是则停时只暂停、不清 src）
 
@@ -2981,14 +2984,22 @@
       });
       if (anyOpen && window.__modalScrollLockY == null) {
         window.__modalScrollLockY = window.scrollY;
+        // v2.18同步：body 改 fixed 后页面不再溢出、竖滚动条消失，内容区变宽
+        // 一个滚动条宽，居中的主区/顶栏整体往右跳半个滚动条宽（桌面
+        // 实测滚动条 15px、主区右移 7.5px；手机覆盖式滚动条不占宽、
+        // 不跳，所以是「有时候」）。锁定前量滚动条宽，补同宽
+        // padding-right（body 是 border-box），内容宽度保持不变。
+        const scrollbarW = window.innerWidth - document.documentElement.clientWidth;
         const b = document.body.style;
         b.position = "fixed";
         b.top = (-window.__modalScrollLockY) + "px";
         b.left = "0"; b.right = "0"; b.width = "100%";
+        b.paddingRight = scrollbarW > 0 ? scrollbarW + "px" : "";
       } else if (!anyOpen && window.__modalScrollLockY != null) {
         const y = window.__modalScrollLockY;
         const b = document.body.style;
         b.position = ""; b.top = ""; b.left = ""; b.right = ""; b.width = "";
+        b.paddingRight = "";
         window.scrollTo(0, y);
         // 恢复位移不算用户滑动：基准同步掉，顶栏保持开弹窗前的收/展状态
         lastScrollY = window.scrollY;
@@ -4733,6 +4744,10 @@
         if (batchController.abort) break;
 
         const item = list[i];
+        // v2.19同步：推进到新词就重新钉卡——上一词期间手动滑开只松开当前词，
+        // 不再一路松到底；新词卡片重新顶到页面最上方。暂停中不推进到这里，
+        // 停止后循环退出，都不会误钉；读3遍的同一词重复不走这里、不重钉。
+        batchPinTop = true;
         barMode.textContent = `连读进行中 · 读${appState.batchReadRepeat === 3 ? 3 : 1}遍`;
         barProg.textContent = `(${i + 1}/${list.length})`;
         barWord.textContent = `${item.word}  ${item.meaning}`;
@@ -4804,6 +4819,8 @@
       batchController.paused = !batchController.paused;
       const pauseBtn = document.getElementById("btn-batch-pause");
       if (batchController.paused) {
+        // v2.19同步：暂停掐断未走完的钉卡平滑滚动，停在原地不继续滑
+        window.scrollTo({ top: window.scrollY, behavior: "auto" });
         stopAllAudio();
         pauseBtn.textContent = "▶️ 继续";
       } else {
@@ -4812,6 +4829,10 @@
     }
 
     function stopBatchSequence() {
+      // v2.19同步：停止掐断未走完的钉卡平滑滚动，停止后不再继续滑向卡顶；
+      // 收垫高块引起的滚动锚定微调也在末尾钉回停止瞬间的滚动位
+      const stopScrollY = batchController.active ? window.scrollY : null;
+      if (stopScrollY !== null) window.scrollTo({ top: stopScrollY, behavior: "auto" });
       batchController.abort = true;
       batchController.active = false;
       batchController.paused = false;
@@ -4824,9 +4845,14 @@
       if (batchActiveCardEl) { batchActiveCardEl.classList.remove("card-active-reading"); batchActiveCardEl = null; }
       updateBatchTriggerButtons();
       updateManualSingleSpacer(); // v1.50：连读结束，垫高块交还给手动单张模式（还在单张就留着，否则收回）
+      if (stopScrollY !== null && Math.abs(window.scrollY - stopScrollY) > 1) {
+        window.scrollTo({ top: stopScrollY, behavior: "auto" });
+      }
     }
 
-    // v1.39：用户手动滚动（鼠标滚轮 / 手机手指滑动）就松开钉住——他要滚去点切换快慢之类的；程序自己滚卡片（scrollIntoView）不会触发 wheel/touchmove，所以不会误松开
+    // v1.39/v2.19同步：用户手动滚动（鼠标滚轮 / 手机手指滑动）就松开当前词的钉住——
+    // 当前词期间不跟他抢；推进到下一个词时循环里把 batchPinTop 恢复 true 重新顶齐。
+    // 程序自己滚卡片（scrollIntoView）不会触发 wheel/touchmove，所以不会误松开
     ["wheel", "touchmove"].forEach((evt) => {
       window.addEventListener(evt, () => {
         if (batchController.active && batchPinTop) batchPinTop = false;
@@ -5823,9 +5849,8 @@
             </button>
           </div>
 
-          <!-- 词性与中文释义（盲测模式可模糊） -->
+          <!-- 中文释义（盲测模式可模糊；v1.1 词性去重：原文释义已带词性，不再另加词性标签） -->
           <div onclick="revealBlindCard('${item.id}', this)" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 ${blindMode && !options.disableBlind ? "blind-blur" + (revealedBlindCardIds.has(item.id) ? " revealed" : "") : ""}">
-            <span class="inline-block bg-slate-200 text-slate-800 text-xs sm:text-sm font-extrabold px-2 py-0.5 rounded mr-1.5">${item.pos}</span>
             <span class="text-base sm:text-xl font-extrabold text-slate-900">${item.meaning}</span>
           </div>
 
@@ -6937,10 +6962,10 @@
             `).join("") : q.options.map((opt, idx) => `
               <button onclick="handleQuizAnswer('${opt.id}', false)" id="qopt-${opt.id}" class="w-full text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-[#1e3a8a] hover:bg-blue-50/50 transition flex items-center gap-3">
                 <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 font-extrabold text-sm flex items-center justify-center shrink-0">${["A", "B", "C", "D"][idx]}</span>
-                <span class="text-sm sm:text-base font-bold text-slate-800">${opt.pos} ${opt.meaning}</span>
+                <span class="text-sm sm:text-base font-bold text-slate-800">${opt.meaning}</span>
               </button>
             `).join("");
-      // v2.14 中选英题干：只给单词中文意思（多义全给、与卡片一致：词性徽章 + 完整释义），
+      // v2.14 中选英题干：只给单词中文意思（多义全给、与卡片一致：完整原文释义，词性已在释义内），
       // 不给单词/音标/发音按钮，短语和拓展考点不进题干（答完反馈区才显示）
       const stemHtml = isZh ? `
             <div class="flex items-center justify-center gap-2">
@@ -6948,7 +6973,6 @@
               ${isStubborn ? `<span class="text-xs font-extrabold bg-rose-100 text-rose-700 px-2.5 py-0.5 rounded-lg">📕 错题本词 · 已错${wrongCnt}次</span>` : ""}
             </div>
             <div class="pt-1">
-              <span class="inline-block bg-slate-200 text-slate-800 text-xs sm:text-sm font-extrabold px-2 py-0.5 rounded mr-1.5">${target.pos}</span>
               <span class="text-2xl sm:text-3xl font-black text-slate-900 leading-snug">${target.meaning}</span>
             </div>
             <div class="text-xs sm:text-sm font-bold text-slate-500">选出对应的英文单词（点选项右侧 🔊 可听发音，答完点选项也能听）</div>` : `
@@ -7128,7 +7152,7 @@
         <div class="space-y-3 pt-2 border-t border-slate-100">
           ${statusBanner}
           <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs sm:text-sm space-y-1.5">
-            ${quizState.mode === "zh" ? `<div class="font-extrabold text-amber-950 leading-snug"><span class="text-base sm:text-lg font-black">${target.word}</span> <span class="font-mono font-bold">${target.phonetic}</span> ${target.pos} ${target.meaning}</div>` : ""}
+            ${quizState.mode === "zh" ? `<div class="font-extrabold text-amber-950 leading-snug"><span class="text-base sm:text-lg font-black">${target.word}</span> <span class="font-mono font-bold">${target.phonetic}</span> ${target.meaning}</div>` : ""}
             <div class="flex items-start justify-between gap-2">
               <div class="font-extrabold text-amber-950 leading-snug">⭐ 高频短语：${fbPhraseHtml}${fbPhraseHint}</div>
               ${fbReadAllBtn}
@@ -7757,7 +7781,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "1.0";
+    const WEB_VERSION = "1.1";
     let changelogLoaded = false;
 
     function isInAppShell() {
