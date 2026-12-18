@@ -179,6 +179,41 @@
       color: #eaf3ff; border-color: rgba(147,197,253,0.45);
     }
 
+    /* v2.26：返回顶部按钮（泰英 2026-12-17 确认）——发音闪卡滚到很下面时
+       一键平滑滚回最顶端。右下角悬浮小圆玻璃钮（拇指顺手、不挡卡片内容；
+       右上角已有展开菜单胶囊+帧率牌，不往那里挤）；顶端附近不出现，往下
+       滚过 600px 淡入、回 400px 内淡出（迟滞防临界闪烁）；滚动中稍变淡、
+       停下恢复，不影响阅读。静态磨砂同胶囊口径（v1.86，不用实时模糊）。
+       z-index 45：盖在内容上、低于顶栏胶囊(50)与弹窗(70+)，弹窗开着时
+       本身也随背景锁定隐藏。底部居中胶囊（测验下一题/多选确认）出现时
+       自动上移避让（body.btt-raised），不与它们重叠。全站长页面共用
+       （闪卡单列/双列、错题本、打卡计划、指南），短页面滚不到阈值不出现。 */
+    #back-to-top-fab {
+      position: fixed; right: 14px; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); z-index: 45;
+      width: 48px; height: 48px; border-radius: 999px; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 20px; font-weight: 800; line-height: 1;
+      background: var(--frost-noise), linear-gradient(135deg, rgba(255,255,255,0.86), rgba(219,234,254,0.82) 55%, rgba(191,219,254,0.80));
+      color: #17457e; border: 1px solid rgba(255,255,255,0.9);
+      box-shadow: 0 4px 14px rgba(37,99,235,0.18), inset 0 1px 0 rgba(255,255,255,0.9);
+      opacity: 0; visibility: hidden; transform: translateY(8px) scale(0.92); pointer-events: none;
+      transition: opacity 0.3s ease, transform 0.3s cubic-bezier(.32,1.08,.36,1), visibility 0s linear 0.3s, bottom 0.3s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #back-to-top-fab.show {
+      opacity: 1; visibility: visible; transform: translateY(0) scale(1); pointer-events: auto;
+      transition: opacity 0.3s ease, transform 0.3s cubic-bezier(.32,1.08,.36,1), visibility 0s, bottom 0.3s ease;
+    }
+    /* 滚动中稍变淡让开视线，停下（JS 180ms 无滚动）恢复 */
+    #back-to-top-fab.show.scrolling { opacity: 0.45; }
+    #back-to-top-fab:active { transform: scale(0.94); }
+    html.dark #back-to-top-fab {
+      background: var(--frost-noise), linear-gradient(135deg, rgba(30,58,110,0.88), rgba(15,35,70,0.85));
+      color: #eaf3ff; border-color: rgba(147,197,253,0.45);
+    }
+    /* 底部居中胶囊（高约 52px、底距 16px）出现时上移避让，不重叠 */
+    body.btt-raised #back-to-top-fab { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+
     /* v1.82：美音/英音切换——长胶囊外框（玻璃同款：和旁边单个按钮一样的
        白底半透明 + 白描边 + 圆角），里面一个小胶囊指示块（实底高亮）；
        点美音小胶囊滑到左边、点英音滑到右边，0.25s 弹簧缓动；两格等宽
@@ -274,7 +309,7 @@
     }
 
     /* v1.54：读三遍专用的强化发音状态——只用于“连读3遍”按钮（speakTriple），比 .speaking-now 更醒目：
-       更深的蓝 + 更大的呼吸光圈 + 更快一点的脉冲；整个三遍过程中一直亮着，遍与遍之间的 320ms 间隔也不熄。
+       更深的蓝 + 更大的呼吸光圈 + 更快一点的脉冲；整个三遍过程中一直亮着，遍与遍之间的间隔（跟快/中/慢档）也不熄。
        定义在 .speaking-now 之后，同级选择器后出现的规则赢，所以三遍进行中它压过 .speaking-now。
        朗读短语按钮只走 .speaking-now，这里一点不动；不加“第几遍”计数文字；单词本身不动。 */
     @keyframes pulseRingStrong {
@@ -338,11 +373,62 @@
       -webkit-touch-callout: default;
     }
     /* v2.14：中选英选项右侧发音按钮的分隔线——按钮与作答区之间一道竖线 + 间隔，
-       点按钮只发音不作答（结构上按钮在作答按钮之外，见 renderQuizQuestion） */
-    .quiz-opt-divider { width: 1px; align-self: stretch; background: #e2e8f0; margin: 2px 0; flex-shrink: 0; }
+       点按钮只发音不作答（结构上按钮在作答按钮之外，见 renderQuizQuestion）
+       v2.24（泰英反馈：圆形发音按钮容易误触选答案）：每个选项拆成两个互不
+       干扰的区域——左侧文字区（.quiz-opt-main，含字母徽章、单词与区内空白）
+       点了才选答案；右侧发音区（.quiz-opt-speak，圆形按钮 + 周围一圈空白，
+       整块 76px 宽、与选项等高）点整块只发音、永不选答案。两区之间淡
+       分界线隔开；圆形按钮 36px 放大到 46px 好点中，按下有变色 + 缩小
+       反馈（震动走中央处理器，按钮按下震一下）。外层容器不再挂作答点击，
+       区外空白/分界线/发音区空白都不会误选。尺寸走自定义类：Tailwind 是
+       预编译静态 CSS，w-[76px] 这类新工具类不在里面、写了不生效。 */
+    .quiz-opt-divider { width: 1px; align-self: stretch; background: #e2e8f0; margin: 8px 0; flex-shrink: 0; }
     html.dark .quiz-opt-divider { background: #334155; }
-    .quiz-opt-main { background: transparent; }
+    .quiz-opt-main { background: transparent; -webkit-tap-highlight-color: transparent; }
+    .quiz-opt-main:hover { background: rgba(59, 130, 246, 0.08); }
+    .quiz-opt-main:active { background: rgba(59, 130, 246, 0.16); }
     .quiz-opt-main:disabled { cursor: default; }
+    .quiz-opt-speak { width: 76px; background: transparent; -webkit-tap-highlight-color: transparent; }
+    .quiz-opt-speak-circle { width: 46px; height: 46px; font-size: 20px; transition: background-color 0.15s ease, transform 0.1s ease; }
+    .quiz-opt-speak:hover .quiz-opt-speak-circle { background: #dbeafe; }
+    .quiz-opt-speak:active .quiz-opt-speak-circle { background: #bfdbfe; transform: scale(0.9); }
+    html.dark .quiz-opt-speak:hover .quiz-opt-speak-circle { background: #1e3a8a; }
+    html.dark .quiz-opt-speak:active .quiz-opt-speak-circle { background: #1d4ed8; }
+
+    /* v2.28（泰英 2026-12-17：深色模式反应力测验模糊与选项视觉不好；
+       悬停选项时浅色只是边框亮起来、底色不发雾，深色要跟浅色一样）：
+       只调深色呈现，浅色与判定逻辑不动。根源三处——①模糊遮罩 bg-white/30
+       没做深色映射，深底上盖一层白雾成奶灰大块；②选项 hover:bg-blue-50/50
+       的深色映射只写了 bg-blue-50/50 本体、没覆盖 hover 变体，悬停时
+       rgba(239,246,255,.5) 浅蓝白半透明直接盖上、底色发雾，hover 边框
+       #1e3a8a 在深底上又几乎看不见；③揭示后选项底透明、边框 #334155
+       太淡、字母徽章底 #1e293b 与卡片同色隐形，答完其余选项不压暗。
+       改法：模糊遮罩换深色半透明、模糊层降亮降饱和压住白字光晕（blur
+       半径 8px 不变、遮挡强度不减）；选项给干净深底+看得见的边框+徽章
+       底色，悬停只亮边框（#60a5fa）+ 一层干净的深蓝 tint，与浅色同一套
+       表现；答完其余选项压暗，选对绿/选错红只加一点同色光晕不改色相。 */
+    html.dark #quiz-options-blur-cover { background: rgba(15, 23, 42, 0.45); }
+    html.dark #quiz-options-blur-cover > span {
+      background: rgba(30, 41, 59, 0.92); color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      box-shadow: 0 4px 16px rgba(2, 6, 23, 0.5);
+    }
+    html.dark .quiz-options-blurred { filter: blur(8px) saturate(0.7) brightness(0.85); }
+    html.dark #quiz-options-list > .border-slate-200 {
+      background: linear-gradient(180deg, #243349, #1e293b);
+      border-color: rgba(100, 116, 139, 0.55);
+    }
+    html.dark #quiz-options-list > .border-slate-200:hover {
+      border-color: #60a5fa;
+      background: linear-gradient(180deg, #27395a, #22314e);
+    }
+    html.dark #quiz-options-list .bg-slate-100 { background-color: #334155; }
+    html.dark .quiz-opt-main:hover { background: rgba(59, 130, 246, 0.14); }
+    html.dark .quiz-opt-main:active { background: rgba(59, 130, 246, 0.22); }
+    html.dark .quiz-opt-speak-circle { background: #1e3a5f; border-color: #31517f; }
+    html.dark #quiz-options-list > .border-slate-100 { opacity: 0.55; }
+    html.dark #quiz-options-list > .border-emerald-500 { box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.35), 0 4px 18px rgba(16, 185, 129, 0.12); }
+    html.dark #quiz-options-list > .border-rose-500 { box-shadow: 0 0 0 1px rgba(244, 63, 94, 0.35), 0 4px 18px rgba(244, 63, 94, 0.12); }
 
     /* ============================================================
        v1.78：顶栏 = 灵动岛之前原版布局（对照提交 f354111 / v1.61）
@@ -568,7 +654,8 @@
     }
   </style>
   <!-- v2.10：Tailwind v3.4.17 预编译静态 CSS（按本文件全部类名生成，含 JS 模板里的类；
-       改类名后需重新生成：tailwindcss -i input.css --minify，content 指向本文件）。
+       改类名后需重新生成：仓库根目录 tailwind.config.js + tailwind-input.css，
+       命令见 README「样式预编译」；content 指向本文件）。
        放在自定义样式之后，与原 Play CDN 注入位置一致，层叠顺序不变。 -->
   <style id="tw-static">
 *,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.visible{visibility:visible}.static{position:static}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0}.bottom-4{bottom:1rem}.left-0{left:0}.left-1\/2{left:50%}.right-0{right:0}.top-0{top:0}.top-4{top:1rem}.isolate{isolation:isolate}.z-10{z-index:10}.z-40{z-index:40}.z-50{z-index:50}.z-\[70\]{z-index:70}.z-\[75\]{z-index:75}.z-\[80\]{z-index:80}.col-span-full{grid-column:1/-1}.-mx-1{margin-left:-.25rem;margin-right:-.25rem}.mx-auto{margin-left:auto;margin-right:auto}.mr-1{margin-right:.25rem}.mr-1\.5{margin-right:.375rem}.mt-0\.5{margin-top:.125rem}.mt-1{margin-top:.25rem}.mt-1\.5{margin-top:.375rem}.mt-10{margin-top:2.5rem}.mt-2{margin-top:.5rem}.mt-2\.5{margin-top:.625rem}.mt-3{margin-top:.75rem}.block{display:block}.inline-block{display:inline-block}.inline{display:inline}.flex{display:flex}.\!grid{display:grid!important}.grid{display:grid}.contents{display:contents}.\!hidden{display:none!important}.hidden{display:none}.h-16{height:4rem}.h-2{height:.5rem}.h-2\.5{height:.625rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-8{height:2rem}.h-9{height:2.25rem}.h-full{height:100%}.max-h-\[60vh\]{max-height:60vh}.max-h-\[90vh\]{max-height:90vh}.min-h-screen{min-height:100vh}.w-10{width:2.5rem}.w-11{width:2.75rem}.w-2{width:.5rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-8{width:2rem}.w-9{width:2.25rem}.w-\[92\%\]{width:92%}.w-\[94\%\]{width:94%}.w-full{width:100%}.min-w-0{min-width:0}.min-w-\[136px\]{min-width:136px}.min-w-\[152px\]{min-width:152px}.max-w-2xl{max-width:42rem}.max-w-3xl{max-width:48rem}.max-w-6xl{max-width:72rem}.max-w-\[92vw\]{max-width:92vw}.max-w-lg{max-width:32rem}.max-w-md{max-width:28rem}.max-w-sm{max-width:24rem}.max-w-xl{max-width:36rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.-translate-x-1\/2{--tw-translate-x:-50%}.-translate-x-1\/2,.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@keyframes ping{75%,to{transform:scale(2);opacity:0}}.animate-ping{animation:ping 1s cubic-bezier(0,0,.2,1) infinite}.cursor-not-allowed{cursor:not-allowed}.cursor-pointer{cursor:pointer}.resize{resize:both}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.items-baseline{align-items:baseline}.items-stretch{align-items:stretch}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-2\.5{gap:.625rem}.gap-3{gap:.75rem}.gap-4{gap:1rem}.gap-5{gap:1.25rem}.gap-6{gap:1.5rem}.space-y-1>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.25rem*var(--tw-space-y-reverse))}.space-y-1\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.375rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.375rem*var(--tw-space-y-reverse))}.space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem*var(--tw-space-y-reverse))}.space-y-2\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.625rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.625rem*var(--tw-space-y-reverse))}.space-y-3>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.75rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.75rem*var(--tw-space-y-reverse))}.space-y-4>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem*var(--tw-space-y-reverse))}.space-y-5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem*var(--tw-space-y-reverse))}.space-y-6>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.5rem*var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis}.truncate,.whitespace-nowrap{white-space:nowrap}.break-words{overflow-wrap:break-word}.break-all{word-break:break-all}.rounded{border-radius:.25rem}.rounded-2xl{border-radius:1rem}.rounded-3xl{border-radius:1.5rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:.5rem}.rounded-xl{border-radius:.75rem}.border{border-width:1px}.border-2{border-width:2px}.border-b{border-bottom-width:1px}.border-b-4{border-bottom-width:4px}.border-t{border-top-width:1px}.border-\[\#1e3a8a\]{--tw-border-opacity:1;border-color:rgb(30 58 138/var(--tw-border-opacity,1))}.border-amber-200{--tw-border-opacity:1;border-color:rgb(253 230 138/var(--tw-border-opacity,1))}.border-amber-200\/60{border-color:hsla(48,97%,77%,.6)}.border-amber-200\/80{border-color:hsla(48,97%,77%,.8)}.border-amber-200\/90{border-color:hsla(48,97%,77%,.9)}.border-amber-300{--tw-border-opacity:1;border-color:rgb(252 211 77/var(--tw-border-opacity,1))}.border-amber-300\/40{border-color:rgba(252,211,77,.4)}.border-amber-500{--tw-border-opacity:1;border-color:rgb(245 158 11/var(--tw-border-opacity,1))}.border-blue-200{--tw-border-opacity:1;border-color:rgb(191 219 254/var(--tw-border-opacity,1))}.border-blue-200\/80{border-color:rgba(191,219,254,.8)}.border-blue-300{--tw-border-opacity:1;border-color:rgb(147 197 253/var(--tw-border-opacity,1))}.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208/var(--tw-border-opacity,1))}.border-emerald-200\/80{border-color:rgba(167,243,208,.8)}.border-emerald-300{--tw-border-opacity:1;border-color:rgb(110 231 183/var(--tw-border-opacity,1))}.border-emerald-300\/30{border-color:rgba(110,231,183,.3)}.border-emerald-400{--tw-border-opacity:1;border-color:rgb(52 211 153/var(--tw-border-opacity,1))}.border-emerald-500{--tw-border-opacity:1;border-color:rgb(16 185 129/var(--tw-border-opacity,1))}.border-emerald-600{--tw-border-opacity:1;border-color:rgb(5 150 105/var(--tw-border-opacity,1))}.border-rose-200{--tw-border-opacity:1;border-color:rgb(254 205 211/var(--tw-border-opacity,1))}.border-rose-200\/80{border-color:rgba(254,205,211,.8)}.border-rose-300{--tw-border-opacity:1;border-color:rgb(253 164 175/var(--tw-border-opacity,1))}.border-rose-500{--tw-border-opacity:1;border-color:rgb(244 63 94/var(--tw-border-opacity,1))}.border-rose-600{--tw-border-opacity:1;border-color:rgb(225 29 72/var(--tw-border-opacity,1))}.border-slate-100{--tw-border-opacity:1;border-color:rgb(241 245 249/var(--tw-border-opacity,1))}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240/var(--tw-border-opacity,1))}.border-slate-200\/80{border-color:rgba(226,232,240,.8)}.border-slate-200\/90{border-color:rgba(226,232,240,.9)}.border-slate-300{--tw-border-opacity:1;border-color:rgb(203 213 225/var(--tw-border-opacity,1))}.border-transparent{border-color:transparent}.border-white\/10{border-color:hsla(0,0%,100%,.1)}.border-white\/15{border-color:hsla(0,0%,100%,.15)}.border-white\/25{border-color:hsla(0,0%,100%,.25)}.bg-\[\#1e3a8a\]{--tw-bg-opacity:1;background-color:rgb(30 58 138/var(--tw-bg-opacity,1))}.bg-\[\#f8fafc\]{--tw-bg-opacity:1;background-color:rgb(248 250 252/var(--tw-bg-opacity,1))}.bg-amber-100{--tw-bg-opacity:1;background-color:rgb(254 243 199/var(--tw-bg-opacity,1))}.bg-amber-400{--tw-bg-opacity:1;background-color:rgb(251 191 36/var(--tw-bg-opacity,1))}.bg-amber-400\/25{background-color:rgba(251,191,36,.25)}.bg-amber-50{--tw-bg-opacity:1;background-color:rgb(255 251 235/var(--tw-bg-opacity,1))}.bg-amber-50\/80{background-color:rgba(255,251,235,.8)}.bg-amber-50\/90{background-color:rgba(255,251,235,.9)}.bg-amber-500{--tw-bg-opacity:1;background-color:rgb(245 158 11/var(--tw-bg-opacity,1))}.bg-amber-600{--tw-bg-opacity:1;background-color:rgb(217 119 6/var(--tw-bg-opacity,1))}.bg-black\/30{background-color:rgba(0,0,0,.3)}.bg-blue-100{--tw-bg-opacity:1;background-color:rgb(219 234 254/var(--tw-bg-opacity,1))}.bg-blue-50{--tw-bg-opacity:1;background-color:rgb(239 246 255/var(--tw-bg-opacity,1))}.bg-blue-50\/60{background-color:rgba(239,246,255,.6)}.bg-blue-50\/70{background-color:rgba(239,246,255,.7)}.bg-blue-900{--tw-bg-opacity:1;background-color:rgb(30 58 138/var(--tw-bg-opacity,1))}.bg-emerald-100{--tw-bg-opacity:1;background-color:rgb(209 250 229/var(--tw-bg-opacity,1))}.bg-emerald-100\/80{background-color:rgba(209,250,229,.8)}.bg-emerald-400{--tw-bg-opacity:1;background-color:rgb(52 211 153/var(--tw-bg-opacity,1))}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245/var(--tw-bg-opacity,1))}.bg-emerald-50\/35{background-color:rgba(236,253,245,.35)}.bg-emerald-50\/40{background-color:rgba(236,253,245,.4)}.bg-emerald-50\/70{background-color:rgba(236,253,245,.7)}.bg-emerald-500\/25{background-color:rgba(16,185,129,.25)}.bg-emerald-600{--tw-bg-opacity:1;background-color:rgb(5 150 105/var(--tw-bg-opacity,1))}.bg-emerald-700{--tw-bg-opacity:1;background-color:rgb(4 120 87/var(--tw-bg-opacity,1))}.bg-orange-500{--tw-bg-opacity:1;background-color:rgb(249 115 22/var(--tw-bg-opacity,1))}.bg-rose-100{--tw-bg-opacity:1;background-color:rgb(255 228 230/var(--tw-bg-opacity,1))}.bg-rose-100\/80{background-color:rgba(255,228,230,.8)}.bg-rose-50{--tw-bg-opacity:1;background-color:rgb(255 241 242/var(--tw-bg-opacity,1))}.bg-rose-50\/60{background-color:rgba(255,241,242,.6)}.bg-rose-50\/70{background-color:rgba(255,241,242,.7)}.bg-rose-500{--tw-bg-opacity:1;background-color:rgb(244 63 94/var(--tw-bg-opacity,1))}.bg-rose-600{--tw-bg-opacity:1;background-color:rgb(225 29 72/var(--tw-bg-opacity,1))}.bg-sky-500{--tw-bg-opacity:1;background-color:rgb(14 165 233/var(--tw-bg-opacity,1))}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249/var(--tw-bg-opacity,1))}.bg-slate-200{--tw-bg-opacity:1;background-color:rgb(226 232 240/var(--tw-bg-opacity,1))}.bg-slate-200\/70{background-color:rgba(226,232,240,.7)}.bg-slate-300{--tw-bg-opacity:1;background-color:rgb(203 213 225/var(--tw-bg-opacity,1))}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252/var(--tw-bg-opacity,1))}.bg-slate-50\/50{background-color:rgba(248,250,252,.5)}.bg-slate-50\/70{background-color:rgba(248,250,252,.7)}.bg-slate-50\/80{background-color:rgba(248,250,252,.8)}.bg-slate-900\/70{background-color:rgba(15,23,42,.7)}.bg-slate-900\/95{background-color:rgba(15,23,42,.95)}.bg-slate-950\/70{background-color:rgba(2,6,23,.7)}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255/var(--tw-bg-opacity,1))}.bg-white\/15{background-color:hsla(0,0%,100%,.15)}.bg-white\/30{background-color:hsla(0,0%,100%,.3)}.bg-white\/50{background-color:hsla(0,0%,100%,.5)}.bg-gradient-to-r{background-image:linear-gradient(to right,var(--tw-gradient-stops))}.from-\[\#1e3a8a\]{--tw-gradient-from:#1e3a8a var(--tw-gradient-from-position);--tw-gradient-to:rgba(30,58,138,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.from-amber-300{--tw-gradient-from:#fcd34d var(--tw-gradient-from-position);--tw-gradient-to:rgba(252,211,77,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.via-\[\#1d4ed8\]{--tw-gradient-to:rgba(29,78,216,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),#1d4ed8 var(--tw-gradient-via-position),var(--tw-gradient-to)}.to-\[\#1e40af\]{--tw-gradient-to:#1e40af var(--tw-gradient-to-position)}.to-emerald-400{--tw-gradient-to:#34d399 var(--tw-gradient-to-position)}.p-1{padding:.25rem}.p-10{padding:2.5rem}.p-2{padding:.5rem}.p-2\.5{padding:.625rem}.p-3{padding:.75rem}.p-3\.5{padding:.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.px-0\.5{padding-left:.125rem;padding-right:.125rem}.px-1{padding-left:.25rem;padding-right:.25rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-2\.5{padding-left:.625rem;padding-right:.625rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-3\.5{padding-left:.875rem;padding-right:.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.px-6{padding-left:1.5rem;padding-right:1.5rem}.px-8{padding-left:2rem;padding-right:2rem}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-10{padding-top:2.5rem;padding-bottom:2.5rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-2\.5{padding-top:.625rem;padding-bottom:.625rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.py-3\.5{padding-top:.875rem;padding-bottom:.875rem}.py-4{padding-top:1rem;padding-bottom:1rem}.py-5{padding-top:1.25rem;padding-bottom:1.25rem}.py-8{padding-top:2rem;padding-bottom:2rem}.pb-1{padding-bottom:.25rem}.pb-2\.5{padding-bottom:.625rem}.pb-24{padding-bottom:6rem}.pb-28{padding-bottom:7rem}.pb-3{padding-bottom:.75rem}.pb-3\.5{padding-bottom:.875rem}.pl-4{padding-left:1rem}.pr-10{padding-right:2.5rem}.pt-1{padding-top:.25rem}.pt-2{padding-top:.5rem}.pt-2\.5{padding-top:.625rem}.pt-3{padding-top:.75rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.-indent-3{text-indent:-.75rem}.font-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace}.text-2xl{font-size:1.5rem;line-height:2rem}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-4xl{font-size:2.25rem;line-height:2.5rem}.text-5xl{font-size:3rem;line-height:1}.text-\[0\.85em\]{font-size:.85em}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-black{font-weight:900}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-semibold{font-weight:600}.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.tracking-tight{letter-spacing:-.025em}.tracking-wide{letter-spacing:.025em}.text-\[\#1e293b\]{--tw-text-opacity:1;color:rgb(30 41 59/var(--tw-text-opacity,1))}.text-\[\#1e3a8a\]{--tw-text-opacity:1;color:rgb(30 58 138/var(--tw-text-opacity,1))}.text-amber-100{--tw-text-opacity:1;color:rgb(254 243 199/var(--tw-text-opacity,1))}.text-amber-200{--tw-text-opacity:1;color:rgb(253 230 138/var(--tw-text-opacity,1))}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77/var(--tw-text-opacity,1))}.text-amber-600{--tw-text-opacity:1;color:rgb(217 119 6/var(--tw-text-opacity,1))}.text-amber-600\/80{color:rgba(217,119,6,.8)}.text-amber-700{--tw-text-opacity:1;color:rgb(180 83 9/var(--tw-text-opacity,1))}.text-amber-800{--tw-text-opacity:1;color:rgb(146 64 14/var(--tw-text-opacity,1))}.text-amber-800\/90{color:rgba(146,64,14,.9)}.text-amber-900{--tw-text-opacity:1;color:rgb(120 53 15/var(--tw-text-opacity,1))}.text-amber-950{--tw-text-opacity:1;color:rgb(69 26 3/var(--tw-text-opacity,1))}.text-blue-300{--tw-text-opacity:1;color:rgb(147 197 253/var(--tw-text-opacity,1))}.text-emerald-100{--tw-text-opacity:1;color:rgb(209 250 229/var(--tw-text-opacity,1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183/var(--tw-text-opacity,1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87/var(--tw-text-opacity,1))}.text-emerald-800{--tw-text-opacity:1;color:rgb(6 95 70/var(--tw-text-opacity,1))}.text-emerald-950{--tw-text-opacity:1;color:rgb(2 44 34/var(--tw-text-opacity,1))}.text-rose-300{--tw-text-opacity:1;color:rgb(253 164 175/var(--tw-text-opacity,1))}.text-rose-600{--tw-text-opacity:1;color:rgb(225 29 72/var(--tw-text-opacity,1))}.text-rose-700{--tw-text-opacity:1;color:rgb(190 18 60/var(--tw-text-opacity,1))}.text-rose-900{--tw-text-opacity:1;color:rgb(136 19 55/var(--tw-text-opacity,1))}.text-rose-950{--tw-text-opacity:1;color:rgb(76 5 25/var(--tw-text-opacity,1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184/var(--tw-text-opacity,1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139/var(--tw-text-opacity,1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105/var(--tw-text-opacity,1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85/var(--tw-text-opacity,1))}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59/var(--tw-text-opacity,1))}.text-slate-900{--tw-text-opacity:1;color:rgb(15 23 42/var(--tw-text-opacity,1))}.text-slate-950{--tw-text-opacity:1;color:rgb(2 6 23/var(--tw-text-opacity,1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.text-white\/30{color:hsla(0,0%,100%,.3)}.underline{text-decoration-line:underline}.line-through{text-decoration-line:line-through}.decoration-dotted{text-decoration-style:dotted}.underline-offset-2{text-underline-offset:2px}.accent-\[\#1e3a8a\]{accent-color:#1e3a8a}.accent-rose-600{accent-color:#e11d48}.opacity-0{opacity:0}.shadow{--tw-shadow:0 1px 3px 0 rgba(0,0,0,.1),0 1px 2px -1px rgba(0,0,0,.1);--tw-shadow-colored:0 1px 3px 0 var(--tw-shadow-color),0 1px 2px -1px var(--tw-shadow-color)}.shadow,.shadow-2xl{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgba(0,0,0,.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color)}.shadow-md{--tw-shadow:0 4px 6px -1px rgba(0,0,0,.1),0 2px 4px -2px rgba(0,0,0,.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color),0 2px 4px -2px var(--tw-shadow-color)}.shadow-md,.shadow-sm{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgba(0,0,0,.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgba(0,0,0,.1),0 8px 10px -6px rgba(0,0,0,.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color),0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.blur{--tw-blur:blur(8px)}.blur,.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-filter{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-opacity{transition-property:opacity;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-transform{transition-property:transform;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.duration-100{transition-duration:.1s}.duration-300{transition-duration:.3s}.duration-500{transition-duration:.5s}.ease-out{transition-timing-function:cubic-bezier(0,0,.2,1)}.hover\:border-\[\#1e3a8a\]:hover{--tw-border-opacity:1;border-color:rgb(30 58 138/var(--tw-border-opacity,1))}.hover\:border-blue-300:hover{--tw-border-opacity:1;border-color:rgb(147 197 253/var(--tw-border-opacity,1))}.hover\:bg-\[\#1e3a8a\]:hover{--tw-bg-opacity:1;background-color:rgb(30 58 138/var(--tw-bg-opacity,1))}.hover\:bg-amber-100:hover{--tw-bg-opacity:1;background-color:rgb(254 243 199/var(--tw-bg-opacity,1))}.hover\:bg-amber-500:hover{--tw-bg-opacity:1;background-color:rgb(245 158 11/var(--tw-bg-opacity,1))}.hover\:bg-amber-600:hover{--tw-bg-opacity:1;background-color:rgb(217 119 6/var(--tw-bg-opacity,1))}.hover\:bg-blue-100:hover{--tw-bg-opacity:1;background-color:rgb(219 234 254/var(--tw-bg-opacity,1))}.hover\:bg-blue-50:hover{--tw-bg-opacity:1;background-color:rgb(239 246 255/var(--tw-bg-opacity,1))}.hover\:bg-blue-50\/50:hover{background-color:rgba(239,246,255,.5)}.hover\:bg-blue-50\/60:hover{background-color:rgba(239,246,255,.6)}.hover\:bg-blue-900:hover{--tw-bg-opacity:1;background-color:rgb(30 58 138/var(--tw-bg-opacity,1))}.hover\:bg-emerald-50:hover{--tw-bg-opacity:1;background-color:rgb(236 253 245/var(--tw-bg-opacity,1))}.hover\:bg-emerald-700:hover{--tw-bg-opacity:1;background-color:rgb(4 120 87/var(--tw-bg-opacity,1))}.hover\:bg-rose-100:hover{--tw-bg-opacity:1;background-color:rgb(255 228 230/var(--tw-bg-opacity,1))}.hover\:bg-rose-600:hover{--tw-bg-opacity:1;background-color:rgb(225 29 72/var(--tw-bg-opacity,1))}.hover\:bg-rose-700:hover{--tw-bg-opacity:1;background-color:rgb(190 18 60/var(--tw-bg-opacity,1))}.hover\:bg-sky-600:hover{--tw-bg-opacity:1;background-color:rgb(2 132 199/var(--tw-bg-opacity,1))}.hover\:bg-slate-200:hover{--tw-bg-opacity:1;background-color:rgb(226 232 240/var(--tw-bg-opacity,1))}.hover\:bg-slate-50:hover{--tw-bg-opacity:1;background-color:rgb(248 250 252/var(--tw-bg-opacity,1))}.hover\:bg-white\/25:hover{background-color:hsla(0,0%,100%,.25)}.hover\:text-emerald-700:hover{--tw-text-opacity:1;color:rgb(4 120 87/var(--tw-text-opacity,1))}.hover\:text-slate-900:hover{--tw-text-opacity:1;color:rgb(15 23 42/var(--tw-text-opacity,1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.focus\:border-\[\#1e3a8a\]:focus{--tw-border-opacity:1;border-color:rgb(30 58 138/var(--tw-border-opacity,1))}.focus\:border-amber-600:focus{--tw-border-opacity:1;border-color:rgb(217 119 6/var(--tw-border-opacity,1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}@media (min-width:640px){.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\:flex-row{flex-direction:row}.sm\:items-center{align-items:center}.sm\:gap-3{gap:.75rem}.sm\:gap-4{gap:1rem}.sm\:gap-5{gap:1.25rem}.sm\:p-6{padding:1.5rem}.sm\:p-7{padding:1.75rem}.sm\:p-8{padding:2rem}.sm\:px-3\.5{padding-left:.875rem;padding-right:.875rem}.sm\:px-4{padding-left:1rem;padding-right:1rem}.sm\:px-5{padding-left:1.25rem;padding-right:1.25rem}.sm\:py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.sm\:py-2\.5{padding-top:.625rem;padding-bottom:.625rem}.sm\:py-3{padding-top:.75rem;padding-bottom:.75rem}.sm\:py-4{padding-top:1rem;padding-bottom:1rem}.sm\:py-7{padding-top:1.75rem;padding-bottom:1.75rem}.sm\:text-2xl{font-size:1.5rem;line-height:2rem}.sm\:text-3xl{font-size:1.875rem;line-height:2.25rem}.sm\:text-4xl{font-size:2.25rem;line-height:2.5rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}.sm\:text-sm{font-size:.875rem;line-height:1.25rem}.sm\:text-xl{font-size:1.25rem;line-height:1.75rem}}@media (min-width:768px){.md\:col-span-5{grid-column:span 5/span 5}.md\:col-span-6{grid-column:span 6/span 6}.md\:col-span-7{grid-column:span 7/span 7}.md\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}.md\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.md\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.md\:flex-row{flex-direction:row}.md\:items-center{align-items:center}.md\:text-2xl{font-size:1.5rem;line-height:2rem}.md\:text-base{font-size:1rem;line-height:1.5rem}}@media (min-width:1024px){.lg\:col-span-6{grid-column:span 6/span 6}.lg\:min-w-0{min-width:0}.lg\:flex-1{flex:1 1 0%}.lg\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}.lg\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.lg\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.lg\:flex-row{flex-direction:row}.lg\:flex-col{flex-direction:column}.lg\:items-end{align-items:flex-end}.lg\:items-center{align-items:center}.lg\:justify-between{justify-content:space-between}}
@@ -739,6 +826,10 @@
     <span id="fab-label" class="fab-label">展开菜单</span>
     <span id="fab-arrow" class="fab-arrow">▼</span>
   </button>
+
+  <!-- v2.26：返回顶部（右下角悬浮，滚过 600px 淡入，点一下平滑滚回最顶端；
+       放在 header/main 外面，fixed 定位不受顶栏 transform 影响） -->
+  <button id="back-to-top-fab" onclick="backToTop()" title="返回顶部" aria-label="返回顶部">↑</button>
 
   <!-- 主内容区 -->
   <main class="flex-1 max-w-6xl w-full mx-auto px-3.5 sm:px-5 py-5 sm:py-7">
@@ -911,6 +1002,9 @@
             <!-- 隐藏的 select：单选状态仍走原来的 value，现有逻辑不动 -->
             <select id="flash-day-select" onchange="onFlashFilterChange()" class="hidden" aria-hidden="true" tabindex="-1">
               <option value="ALL">📚 全部英语兔777词（Day 1 ~ Day 26）</option>
+              <!-- 同步700词 v2.27：闪卡补「错题本主栏（全部错题）」——此前闪卡只有每日错题/已攻克错题，
+                   想整本错词一起读再点橙色按钮测没有这一组；口径与测验 STUBBORN 一致 -->
+              <option value="STUBBORN">📕 错题本主栏（未攻克的全部错题）</option>
               <option value="UNMASTERED">⏳ 仅看尚未掌握的生词</option>
               <option value="MASTERED">✅ 仅看已掌握的单词（含从未错过）</option>
               <!-- v2.15：「✅ 已攻克错题」选项由 JS 动态插入这里（错过后已掌握、标词数，0 词不显示） -->
@@ -982,8 +1076,10 @@
               </button>
             </div>
 
-            <button onclick="quizCurrentFlashSelection()" id="btn-flash-to-quiz" class="hidden px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold bg-amber-500 hover:bg-amber-600 text-white transition shadow-sm">
-              ⚡ 用今天这组词进行反应测验
+            <!-- v2.27：同一个橙色按钮常显——下拉选任何词库（某一天/每日错题/已攻克错题/
+                 尚未掌握/已掌握/全部/多选）都在，文案随所选词库变，点它用当前这组词测验 -->
+            <button onclick="quizCurrentFlashSelection()" id="btn-flash-to-quiz" class="px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold bg-amber-500 hover:bg-amber-600 text-white transition shadow-sm">
+              ⚡ 用全部词库随机抽10题进行反应测验
             </button>
           </div>
 
@@ -1007,7 +1103,7 @@
           <div>
             <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">⚡ 反应力小测验（见词识义实战）</h2>
             <p class="text-sm sm:text-base text-slate-600 mt-0.5">
-              支持按<strong>每日任务 (Day 1~26)</strong> 或<strong>顽固生词本</strong>出题；只有选错才累计错次，超时不记错。英选中看词选义，中选英看义选词。
+              支持按<strong>每日任务 (Day 1~26)</strong>、<strong>顽固生词本</strong>、<strong>尚未掌握/已掌握</strong>等词库出题；只有选错才累计错次，超时不记错。英选中看词选义，中选英看义选词。
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2 shrink-0">
@@ -1053,6 +1149,10 @@
             <select id="quiz-scope-select" onchange="startNewQuiz()" class="hidden" aria-hidden="true" tabindex="-1">
               <option value="ALL">📚 全部高频词库（随机抽10题）</option>
               <option value="STUBBORN">📕 错题本主栏（未攻克的全部错题）</option>
+              <!-- v2.27：闪卡下拉的「尚未掌握/已掌握」在测验题库里此前没有对应项，
+                   从闪卡点橙色按钮带过来时会无处落——补上同口径两项，测验页也能直接选 -->
+              <option value="UNMASTERED">⏳ 仅测尚未掌握的生词</option>
+              <option value="MASTERED">✅ 仅测已掌握的单词（含从未错过）</option>
               <!-- v2.15：「✅ 已攻克错题」题库由 JS 动态插入这里（标词数，0 词不显示，与每日错题空天口径一致） -->
               <!-- v2.16：「🚨 未攻克高频」「🚨 已攻克高频」题库由 JS 动态插入这里（错 ≥3 次，标词数，0 词不显示） -->
               <option value="HIGH_RISK">🚨 全部历史高频错题（错≥3次，含已攻克与未攻克）</option>
@@ -1897,7 +1997,7 @@
       accent: "US",           // "US" | "UK"
       quizSeconds: 5,         // 5 | 4 | 0
       batchReadRepeat: 1,     // v2.11：连读遍数 1 | 3（原单词加短语模式取消，连读只读单词）
-      batchReadSpeed: "medium", // v1.29：连读速度 "fast" | "medium"（默认） | "slow"
+      batchReadSpeed: "fast", // v2.30：快/中/慢全局总设置，第一次默认快档，改后记住、换词库跟随
       quizAutoSpeak: true
     };
 
@@ -1983,6 +2083,7 @@
     let pendingSpeakResolve = null; // v1.38：正在等发音结束的 speakText 的 resolve，暂停/停止时先把它放行
     let speakGeneration = 0; // v1.91：点读代次——每次 speakText 入口递增；旧一次 speakText 的熔断/报错/结束回调凭它认出自己已过期，不再续取下一路、不再降级本地发声
     let tripleSeqToken = 0; // v1.91：连读三遍序列号——每次 speakTriple 入口递增；旧三遍循环凭它认出自己已被新点按取代，不再重读旧词
+    let batchSeqToken = 0; // v2.23：顺序连读代次令牌（与三遍/短语同款）——每轮连读入口递增、停止/被新点按打断时也递增；旧连读循环每词/每遍/暂停等待都核对，过期立刻退出，不再醒来续读、也不再在收尾时误杀新一轮（此前连读只看 batchController.abort，停止后立刻重开时控制器已被换成新一轮的 abort=false，旧循环醒来会跟新循环交错读、最后还把新一轮停掉）
     let ttsSpeakingNow = false;
     let speakingBtnEl = null, tripleBtnEl = null, batchActiveCardEl = null; // v2.10：高亮元素跟踪，摘类不再全文档 querySelectorAll（813 卡时每点一次扫数万节点） // v1.91：当前这一遍是不是在走本地 TTS 降级——是的话 currentAudioObj 是上一路停掉的旧音频，回来续播时不能再碰它
 
@@ -2227,8 +2328,8 @@
       const batchReadRepeat = Number(root.batchReadRepeat) === 3 ? 3 : 1;
 
       // v1.29：连读速度；旧备份里没有这一项时默认中速
-      const rawSpeed = String(root.batchReadSpeed || "medium").toLowerCase();
-      const batchReadSpeed = ["fast", "medium", "slow"].includes(rawSpeed) ? rawSpeed : "medium";
+      const rawSpeed = String(root.batchReadSpeed || "fast").toLowerCase(); // v2.30：旧存档无此字段默认快档
+      const batchReadSpeed = ["fast", "medium", "slow"].includes(rawSpeed) ? rawSpeed : "fast";
 
       const quizAutoSpeak = root.quizAutoSpeak !== false;
 
@@ -2362,6 +2463,7 @@
           if (window.__modalScrollLockY != null) {
             lastScrollY = currentY;
             scrollAccumDown = 0; scrollAccumUp = 0;
+            updateBackToTop(currentY); // v2.26：弹窗锁背景时 scrollY 钉 0，返回顶部钮随之隐藏
             return;
           }
           const headerEl = document.getElementById("main-header");
@@ -2400,12 +2502,59 @@
             scrollAccumDown = 0; scrollAccumUp = 0;
           }
           updateFabLabel();
+          updateBackToTop(currentY); // v2.26：返回顶部钮显隐/滚动变淡（只切 class，不布局）
           lastScrollY = currentY;
           } finally { tickingScroll = false; }
         });
         tickingScroll = true;
       }
     }, { passive: true });
+
+    // v2.26：返回顶部按钮（泰英 2026-12-17 确认设计）——右下角悬浮小圆
+    // 玻璃钮，往下滚过 600px 淡入、回 400px 内淡出（迟滞防闪烁），滚动中
+    // 稍变淡、停下 180ms 恢复；点一下平滑滚回最顶端。显隐只切 class，
+    // 滚动监听里顺带调用，不新增监听、不每帧布局。底部居中胶囊（测验
+    // 下一题/多选确认）出现时 body 加 btt-raised 让按钮上移避让，用
+    // MutationObserver 盯它们的 hidden class（答题时不滚动也会出现）。
+    let backToTopShown = false;
+    let backToTopIdleTimer = null;
+    function updateBackToTop(y) {
+      const btn = document.getElementById("back-to-top-fab");
+      if (!btn) return;
+      const modalLocked = window.__modalScrollLockY != null;
+      if (!backToTopShown && !modalLocked && y > 600) backToTopShown = true;
+      else if (backToTopShown && (modalLocked || y < 400)) backToTopShown = false;
+      btn.classList.toggle("show", backToTopShown);
+      if (backToTopShown) {
+        btn.classList.add("scrolling");
+        if (backToTopIdleTimer) clearTimeout(backToTopIdleTimer);
+        backToTopIdleTimer = setTimeout(() => { btn.classList.remove("scrolling"); backToTopIdleTimer = null; }, 180);
+      } else {
+        btn.classList.remove("scrolling");
+        if (backToTopIdleTimer) { clearTimeout(backToTopIdleTimer); backToTopIdleTimer = null; }
+      }
+      const bottomBarUp = ["quiz-next-bottom-bar", "bank-confirm-pill"].some((id) => {
+        const el = document.getElementById(id);
+        return el && !el.classList.contains("hidden");
+      });
+      document.body.classList.toggle("btt-raised", bottomBarUp);
+    }
+    function backToTop() {
+      // 连读钉卡中点返回顶部 = 手动滑开当前词（同 v2.19 口径）：只松开
+      // 当前词不抢滚动，推进到下一个词时连读自动重新钉卡顶齐
+      if (typeof batchController !== "undefined" && batchController.active) batchPinTop = false;
+      const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+    }
+    document.addEventListener("DOMContentLoaded", () => {
+      updateBackToTop(window.scrollY);
+      ["quiz-next-bottom-bar", "bank-confirm-pill"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el && window.MutationObserver) {
+          new MutationObserver(() => updateBackToTop(window.scrollY)).observe(el, { attributes: true, attributeFilter: ["class"] });
+        }
+      });
+    });
 
     // v1.37：顶栏收起时，主内容区也上移一个顶栏高度贴到页面最顶端（上面不留空）；点“展开菜单”时再把它顶下来。只在手动收起/跳转收起时这样做（headerCollapsed 为真时），上下滑动自动隐藏顶栏时不这样做（那时页面已经滚下去了，上面没有空隙可补）。
     let mainFlipTimer = null;
@@ -2684,11 +2833,31 @@
     let voicePackKeys = new Set(); // 已导入 key 集合 `${accent}|${text}`，启动加载、导入/删除后更新
     let voicePackMeta = null; // {packVersion, counts, totalBytes, importedAt, imported}
     let voicePackDbPromise = null;
-    let voicePackBusy = false; // 浏览器端导入进行中，防重复点
+    let voicePackBusy = false; // v2.23：资源包操作互斥锁——浏览器导入/删除、壳在线下载/导入/删除共用，进行中禁用其余操作按钮，防导入与删包交错把包写坏/删一半又被导入覆盖
+    function setVoicePackBusy(busy) {
+      voicePackBusy = !!busy;
+      ["btn-voice-pack-import", "btn-voice-pack-delete", "btn-voice-pack-download"].forEach((id) => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        btn.disabled = voicePackBusy;
+        btn.style.opacity = voicePackBusy ? "0.55" : "";
+        btn.style.pointerEvents = voicePackBusy ? "none" : "";
+      });
+    }
     let currentVoicePackObjectUrl = null; // 正在播的本地 Blob URL，停播时回收
     // v2.16：本地包 Blob 内存预取缓存——测验当前/接下来几题选项词提前从 IDB
     // 取进内存，点对瞬间同步播，不等 IDB 异步查询。只缓存小音频 Blob，上限 64 条。
     const voicePackBlobCache = new Map(); // key -> {blob, audio, url} 已备好可播元素
+    // v2.23：包替换/删除后清掉预取 Blob 缓存，免得点读还播旧包/已删包的
+    // 预取音频；正在播的那条 URL 不回收，免得把当前声音掐断。
+    function clearVoicePackBlobCache() {
+      for (const entry of voicePackBlobCache.values()) {
+        if (entry && entry.url && entry.url !== currentVoicePackObjectUrl) {
+          try { URL.revokeObjectURL(entry.url); } catch (e) {}
+        }
+      }
+      voicePackBlobCache.clear();
+    }
     function prefetchVoicePackBlob(text) {
       const key = voicePackLocalKey(text);
       if (!key || voicePackBlobCache.has(key)) return;
@@ -2813,12 +2982,15 @@
         tx.oncomplete = () => resolve();
         tx.onerror = () => reject(tx.error || new Error("indexedDB transaction failed"));
         tx.onabort = () => reject(tx.error || new Error("indexedDB transaction aborted"));
-        fn(tx);
+        // v2.23：fn 里同步抛错就 abort 整事务——导入替换是单事务
+        // （清旧 + 写新 + 写 meta），abort 时 IndexedDB 回滚，旧包原样保留
+        try { fn(tx); } catch (e) { try { tx.abort(); } catch (e2) {} reject(e); }
       });
     }
     // 启动时把已导入 key 集合 + meta 读进内存，点读判命中只查内存、不等 IDB
     function initVoicePackLocal() {
       openVoicePackDb().then(async (db) => {
+        if (voicePackBusy) return; // v2.23：导入/删除进行中，迟到的状态刷新不覆盖内存里的新状态
         const tx = db.transaction(["audio", "meta"], "readonly");
         const keys = await voicePackIdbRequest(tx.objectStore("audio").getAllKeys());
         const meta = await voicePackIdbRequest(tx.objectStore("meta").get("pack"));
@@ -3094,19 +3266,24 @@
 
     async function voicePackOnlineDownload() {
       if (!hasVoicePackBridge()) return;
+      if (voicePackBusy) { setVoicePackProgress("资源包操作进行中，请等它结束再试。"); return; } // v2.23：与导入/删包互斥
+      setVoicePackBusy(true); // 壳 done/error 回调里解除（见 __voicePackEvent）
       setVoicePackProgress("正在准备下载…");
       try {
         const cfg = await fetchVoicePackConfig();
         window.ZSB700App.downloadVoicePack(JSON.stringify({ voicePack: cfg }));
       } catch (e) {
+        setVoicePackBusy(false);
         setVoicePackProgress("在线下载启动失败：" + (e && e.message ? e.message : e));
       }
     }
     function voicePackImportClick() {
+      if (voicePackBusy) { setVoicePackProgress("资源包操作进行中，请等它结束再导入。"); return; } // v2.23：与删包/下载互斥
       if (hasVoicePackBridge()) {
+        setVoicePackBusy(true); // 壳 done/error（含取消选择）回调里解除
         setVoicePackProgress("请选择资源包文件…");
         try { window.ZSB700App.importVoicePack(); }
-        catch (e) { setVoicePackProgress("导入启动失败：" + (e && e.message ? e.message : e)); }
+        catch (e) { setVoicePackBusy(false); setVoicePackProgress("导入启动失败：" + (e && e.message ? e.message : e)); }
         return;
       }
       const input = document.getElementById("voice-pack-file-input");
@@ -3114,6 +3291,7 @@
     }
     // v2.06：点删除先弹确认窗，确定才删、取消不删；没装包直接提示。
     function voicePackDeleteClick() {
+      if (voicePackBusy) { setVoicePackProgress("资源包导入/下载进行中，请等它结束再删除。"); return; } // v2.23：导入与删包互斥
       if (installedVoicePackVersion() === null) {
         setVoicePackProgress("还没安装资源包，不用删除。");
         return;
@@ -3127,12 +3305,14 @@
     }
     function confirmVoicePackDelete() {
       cancelVoicePackDelete();
+      if (voicePackBusy) { setVoicePackProgress("资源包导入/下载进行中，请等它结束再删除。"); return; } // v2.23：确认窗开着期间导入开始了也不删
       highlightVoicePackCheckUpdate(false);
       setVoicePackUpdateResult("");
       if (hasVoicePackBridge()) {
+        setVoicePackBusy(true); // 壳 done/error 回调里解除
         setVoicePackProgress("正在删除资源包…");
         try { window.ZSB700App.deleteVoicePack(); }
-        catch (e) { setVoicePackProgress("删除失败：" + (e && e.message ? e.message : e)); }
+        catch (e) { setVoicePackBusy(false); setVoicePackProgress("删除失败：" + (e && e.message ? e.message : e)); }
         return;
       }
       deleteVoicePackLocal();
@@ -3155,6 +3335,8 @@
           setVoicePackProgress("正在下载… " + (ev.done || 0) + "/" + (ev.total || 0) + "（" + pct + "%）· " + formatVoicePackBytes(ev.bytes));
         }
       } else if (ev.type === "done" && ev.deleted) {
+        setVoicePackBusy(false); // v2.23：壳操作结束，解除互斥
+        clearVoicePackBlobCache(); // v2.23：预取的旧包音频一并清掉
         voicePackBridgeFull = false; // v2.09：包删了，预热门控解除
         reobserveVoicePreloadCards(); // v2.10：预加载观察恢复
         // v2.06 修串话：壳删除完成也发 type=done（带 deleted:true），
@@ -3163,21 +3345,40 @@
         renderVoicePackStatus();
         showToast("语音资源包已删除", "✅", 3000);
       } else if (ev.type === "done") {
+        setVoicePackBusy(false); // v2.23：壳操作结束，解除互斥
+        clearVoicePackBlobCache(); // v2.23：换了新包，预取缓存里的旧音频作废
         setVoicePackProgress("完成：共 " + (ev.count || 0) + " 条 · " + formatVoicePackBytes(ev.bytes) +
           (ev.missing ? "，缺 " + ev.missing + " 条（缺的仍走在线发音）" : ""));
         refreshVoicePackBridgeCoverage(); // v2.09：下载/导入完成，确认全覆盖就停在线预热
         renderVoicePackStatus();
         showToast("语音资源包已就绪，离线可听真人发音", "✅", 3500);
       } else if (ev.type === "error") {
+        setVoicePackBusy(false); // v2.23：壳操作失败/取消，解除互斥
         setVoicePackProgress("失败：" + (ev.message || "未知错误"));
         renderVoicePackStatus();
         showToast("语音资源包操作失败", "⚠️", 3500);
       }
     };
 
+    // v2.23：MP3 头校验（与壳 VoicePack.isValidMp3 同口径）：ID3 标签或帧同步 0xFFEx
+    function isVoicePackMp3(buf) {
+      if (!buf || buf.byteLength < 3) return false;
+      const b = new Uint8Array(buf, 0, 3);
+      if (b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) return true; // "ID3"
+      return b[0] === 0xff && (b[1] & 0xe0) === 0xe0;
+    }
+    // v2.23：导入先全校验、后替换——此前只数了缺文件个数就清旧包：清单
+    // 条目全无效（过滤后 0 条）、缺大半文件、音频是坏数据、写入中途失败
+    // （如空间不足）都会把已装好的包冲掉只剩残包。现在顺序是：解析 ZIP →
+    // 校验 manifest 格式/条数 → 逐条校验条目字段、文件齐全、非空、MP3 头、
+    // manifest 标了 size 就对大小、标了 sha256 且环境支持就对哈希、key 不
+    // 重复 → 全部通过才用单个 IndexedDB 事务清旧写新（事务失败自动回滚，
+    // 旧包原样保留）；内存 key/meta 也等事务成功才换。校验/写入任一步
+    // 失败都报错并保留旧包。与删包互斥（voicePackBusy，进行中按钮禁用）。
     async function importVoicePackFile(file) {
       if (voicePackBusy || !file) return;
-      voicePackBusy = true;
+      setVoicePackBusy(true);
+      let replaced = false;
       try {
         setVoicePackProgress("正在解析资源包…");
         const buf = await file.arrayBuffer();
@@ -3188,60 +3389,75 @@
         if (!manifest || manifest.format !== "rabbit777-voice-pack" || !Array.isArray(manifest.entries)) {
           throw new Error("manifest 格式不对，不是语音资源包");
         }
-        const entries = manifest.entries.filter((e) => e && e.text && (e.accent === "US" || e.accent === "UK") && e.file);
-        const db = await openVoicePackDb();
-        // 先校验文件齐不齐再清旧包，坏包不把已导入的冲掉
-        let missing = 0;
-        for (const e of entries) if (!files.has(e.file)) missing++;
-        await voicePackIdbTx(db, ["audio", "meta"], "readwrite", (tx) => {
-          tx.objectStore("audio").clear();
-          tx.objectStore("meta").clear();
-        });
-        voicePackKeys = new Set();
-        voicePackMeta = null;
-        let done = 0, totalBytes = 0;
-        const BATCH = 100;
-        for (let i = 0; i < entries.length; i += BATCH) {
-          const slice = entries.slice(i, i + BATCH);
-          await voicePackIdbTx(db, ["audio"], "readwrite", (tx) => {
-            const store = tx.objectStore("audio");
-            for (const e of slice) {
-              const data = files.get(e.file);
-              if (!data) continue;
-              store.put(new Blob([data], { type: "audio/mpeg" }), e.accent + "|" + e.text);
-            }
-          });
-          for (const e of slice) {
-            const data = files.get(e.file);
-            if (!data) continue;
-            voicePackKeys.add(e.accent + "|" + e.text);
-            totalBytes += data.byteLength;
-            done++;
-          }
-          setVoicePackProgress("正在导入… " + Math.min(i + BATCH, entries.length) + "/" + entries.length +
-            "（" + (entries.length ? Math.floor(Math.min(i + BATCH, entries.length) * 100 / entries.length) : 100) + "%）");
+        const entries = manifest.entries;
+        if (entries.length === 0) throw new Error("资源包清单是空的，不是完整的语音资源包");
+        const countsTotal = manifest.counts && Number(manifest.counts.total);
+        if (countsTotal > 0 && countsTotal !== entries.length) {
+          throw new Error("资源包清单条数对不上（清单 " + entries.length + " 条，标注 " + countsTotal + " 条）");
         }
-        voicePackMeta = {
+        setVoicePackProgress("正在校验资源包…共 " + entries.length + " 条");
+        const seenKeys = new Set();
+        let totalBytes = 0;
+        for (const e of entries) {
+          if (!e || typeof e.text !== "string" || !e.text ||
+              (e.accent !== "US" && e.accent !== "UK") ||
+              typeof e.file !== "string" || !e.file) {
+            throw new Error("资源包清单有无效条目，不是完整的语音资源包");
+          }
+          const key = e.accent + "|" + e.text;
+          if (seenKeys.has(key)) throw new Error("资源包清单有重复条目：" + e.text);
+          seenKeys.add(key);
+          const data = files.get(e.file);
+          if (!data) throw new Error("资源包缺文件：" + e.file + "（共 " + entries.length + " 条）");
+          if (!isVoicePackMp3(data)) throw new Error("资源包音频损坏：" + e.file);
+          const declaredSize = Number(e.size);
+          if (declaredSize > 0 && declaredSize !== data.byteLength) {
+            throw new Error("资源包文件大小对不上：" + e.file);
+          }
+          const declaredSha = typeof e.sha256 === "string" ? e.sha256.toLowerCase() : "";
+          if (/^[0-9a-f]{64}$/.test(declaredSha) &&
+              typeof crypto !== "undefined" && crypto.subtle && crypto.subtle.digest) {
+            const digest = await crypto.subtle.digest("SHA-256", data);
+            const hex = [...new Uint8Array(digest)].map((x) => x.toString(16).padStart(2, "0")).join("");
+            if (hex !== declaredSha) throw new Error("资源包文件校验和对不上：" + e.file);
+          }
+          totalBytes += data.byteLength;
+        }
+        // 校验全过才动旧包：单事务清旧 + 写新 + 写 meta，失败自动回滚
+        setVoicePackProgress("校验通过，正在导入…共 " + entries.length + " 条");
+        const db = await openVoicePackDb();
+        const newMeta = {
           packVersion: manifest.packVersion || null,
           counts: manifest.counts || null,
           totalBytes,
-          imported: done,
+          imported: entries.length,
           importedAt: new Date().toISOString(),
         };
-        await voicePackIdbTx(db, ["meta"], "readwrite", (tx) => {
-          tx.objectStore("meta").put(voicePackMeta, "pack");
+        await voicePackIdbTx(db, ["audio", "meta"], "readwrite", (tx) => {
+          const audioStore = tx.objectStore("audio");
+          const metaStore = tx.objectStore("meta");
+          audioStore.clear();
+          metaStore.clear();
+          for (const e of entries) {
+            audioStore.put(new Blob([files.get(e.file)], { type: "audio/mpeg" }), e.accent + "|" + e.text);
+          }
+          metaStore.put(newMeta, "pack");
         });
+        replaced = true;
+        voicePackKeys = seenKeys;
+        voicePackMeta = newMeta;
+        clearVoicePackBlobCache(); // v2.23：预取缓存里的旧包音频作废
         if (voicePackFullCoverage()) purgePreloadsCoveredByPack(); // v2.09：导入完成即停在线预热
-        setVoicePackProgress("导入完成：共 " + done + " 条 · " + formatVoicePackBytes(totalBytes) +
-          (missing ? "，缺 " + missing + " 条（缺的仍走在线发音）" : ""));
+        setVoicePackProgress("导入完成：共 " + entries.length + " 条 · " + formatVoicePackBytes(totalBytes));
         renderVoicePackStatus();
         showToast("语音资源包导入完成，离线可听真人发音", "✅", 3500);
       } catch (e) {
-        setVoicePackProgress("导入失败：" + (e && e.message ? e.message : e));
+        setVoicePackProgress("导入失败：" + (e && e.message ? e.message : e) +
+          (replaced ? "" : "。原资源包未受影响，照常可用。"));
         showToast("语音资源包导入失败", "⚠️", 3500);
         renderVoicePackStatus();
       } finally {
-        voicePackBusy = false;
+        setVoicePackBusy(false);
       }
     }
     function handleVoicePackFileSelect(event) {
@@ -3250,6 +3466,8 @@
       if (file) importVoicePackFile(file);
     }
     async function deleteVoicePackLocal() {
+      if (voicePackBusy) { setVoicePackProgress("资源包导入进行中，请等它结束再删除。"); return; } // v2.23：与导入互斥
+      setVoicePackBusy(true);
       try {
         const db = await openVoicePackDb();
         await voicePackIdbTx(db, ["audio", "meta"], "readwrite", (tx) => {
@@ -3258,12 +3476,15 @@
         });
         voicePackKeys = new Set();
         voicePackMeta = null;
+        clearVoicePackBlobCache(); // v2.23：预取的已删包音频一并清掉
         reobserveVoicePreloadCards(); // v2.10：预加载观察恢复
         setVoicePackProgress("资源包已删除，点读回到在线发音。");
         renderVoicePackStatus();
         showToast("语音资源包已删除", "✅", 3000);
       } catch (e) {
         setVoicePackProgress("删除失败：" + (e && e.message ? e.message : e));
+      } finally {
+        setVoicePackBusy(false);
       }
     }
     initVoicePackLocal();
@@ -3271,6 +3492,12 @@
 
 
     function stopAllAudio() {
+      // v2.23：停播即作废当前点读代次——此前纯点停止/暂停不作废代次，本地
+      // 资源包还在取音频（IDB 异步）时点停止，音频回来照样播；在线取音被停
+      // 后熔断/报错回调还会降级本地机器声。作废后过期回调凭代次守卫自认
+      // 过期：不出声、不续取下一路、不降级。speakText 入口先停旧的再领新
+      // 代次（见 speakText），不会把自己作废。
+      speakGeneration++;
       if (currentVoicePackObjectUrl) { try { URL.revokeObjectURL(currentVoicePackObjectUrl); } catch (e) {} currentVoicePackObjectUrl = null; }
       ttsSpeakingNow = false; // v1.91：停掉一切时本地 TTS 也取消了，不再算“在播”
       // v1.38：先把正在等发音结束的 speakText 放行——暂停/停止时 audio 只是被 pause 掉，不会触发 onended，speakText 的 Promise 永远等不到 resolve，顺序连读就卡在当前词、点“继续”也没用；放行后循环走到 paused 等待处，点“继续”就能接上
@@ -3311,9 +3538,14 @@
         : "bg-emerald-500/25 text-emerald-100 border border-emerald-300/30 text-xs font-semibold px-2.5 py-0.5 rounded-full";
     }
 
-    // v1.91：owner 说明这次点读是谁发起的——"triple"（连读三遍循环里的一遍）、"phrase"（短语顺序朗读里的一段），不传就是单次读/慢速跟读/连读/测验自动读等。
+    // v1.91：owner 说明这次点读是谁发起的——"triple"（连读三遍循环里的一遍）、"phrase"（短语顺序朗读里的一段），不传就是单次读/慢速跟读/测验自动读等。
     // 不是三遍循环里的一遍，就让旧三遍循环停下来（tripleSeqToken++）；不是短语序列里的一段，就让旧短语序列停下来（phraseSeqToken++）——
     // 新点按只播新点的，旧循环醒来看到序列号变了就退出，不再重读旧词。
+    // v2.23：顺序连读补同款令牌——连读每词传 owner="batch"；不是连读的点按
+    // （单次读/三遍/短语/测验）若连读正在进行，先整轮停掉连读（stopBatchSequence
+    // 作废 batchSeqToken + 收连读条 + 停当前音频），旧连读循环醒来凭令牌退出，
+    // 不再睡完间隔续读下一词盖掉新点按；反过来连读每词的 owner="batch" 不是
+    // triple/phrase，照样作废旧三遍/短语序列，v1.91 打断语义双向一致。
     function speakText(text, isSlow = false, btnEl = null, owner = null) {
       return new Promise((resolve) => {
         const cleanText = (text || "").trim();
@@ -3321,10 +3553,11 @@
           resolve();
           return;
         }
-        const myGen = ++speakGeneration; // v1.91：这一遍点读的代次，旧遍的异步回调凭它自认过期
         if (owner !== "triple") tripleSeqToken++;
         if (owner !== "phrase") phraseSeqToken++;
-        stopAllAudio();
+        if (owner !== "batch" && batchController.active) stopBatchSequence(); // v2.23：新点按打断顺序连读（内部 stopAllAudio 停当前词并作废旧代次）
+        else stopAllAudio();
+        const myGen = ++speakGeneration; // v1.91/v2.23：停掉旧的之后再领这一遍的代次，旧遍的异步回调凭它自认过期；停播作废代次也不会误伤自己
         const localVoiceKey = voicePackLocalKey(cleanText); // v2.00：本地资源包命中就不走网络、也不打断预加载
         if (!localVoiceKey) {
           abortPendingPreloads(cleanText);
@@ -3716,8 +3949,11 @@
               if (settled) return;
               settled = true;
               cleanup();
+              // v2.23：已被停止/新点按取代的过期回调不出声、不降级在线，
+              // 也不把这条本地 key 误删（停播引起的 play() 中断不是音频坏了）
+              if (myGen !== speakGeneration) return;
               voicePackKeys.delete(localVoiceKey); // 本地这条播不了，本次会话不再命中它
-              if (myGen === speakGeneration) tryRung(0);
+              tryRung(0);
             };
             audio.onended = () => { if (!settled) { settled = true; cleanup(); finish(); } };
             audio.onerror = failToOnline;
@@ -3743,7 +3979,7 @@
     // 要立刻把强化 class 补回来，不然三遍读的时候根本亮不起来。
     // v1.91：打断修——旧三遍循环醒来凭 token 认出自己已被取代就退出，不再重读旧词。
     // 根因：旧循环只 await speakText 的 Promise；新点按经 stopAllAudio 把旧 Promise
-    // 放行后，旧循环睡完 320ms 间隔就接着调 speakText(旧词)，把新点的词又停掉，
+    // 放行后，旧循环睡完遍间间隔就接着调 speakText(旧词)，把新点的词又停掉，
     // 两边循环你停我、我停你，来回切。修法：speakTriple 入口递增 tripleSeqToken，
     // 每遍开始、每遍播完、间隔睡完都核对一次；单次读/慢速跟读/连读/测验自动读
     // 走 speakText 时（owner 不是 "triple"）也会递增这个号，旧循环同样退出。
@@ -3760,7 +3996,7 @@
           if (btnEl) { tripleBtnEl = btnEl; btnEl.classList.add("speaking-triple"); }
           await p;
           if (token !== tripleSeqToken) return;
-          if (i < 2) await sleep(320);
+          if (i < 2) await sleep(batchReadGap()); // v2.29：遍间间隔跟快/中/慢档（700/1300/2000ms），此前固定 320ms 三档听不出区别
           if (token !== tripleSeqToken) return;
         }
       } finally {
@@ -3784,6 +4020,7 @@
       });
     }
     async function speakPhraseSequence(texts, isSlow, btnEl) {
+      if (batchController.active) stopBatchSequence(); // v2.23：短语序列开始就打断顺序连读（与 speakTriple 同口径）
       const token = ++phraseSeqToken;
       for (const t of texts) {
         if (token !== phraseSeqToken) return;
@@ -4569,12 +4806,12 @@
       });
     }
 
-    // v1.29：连读速度档（快/中/慢，默认中）——跟连读模式同一套做法，两处工具栏同步
+    // v1.29：连读速度档（快/中/慢）；v2.30 泰英定全局总设置：第一次默认快、改后记住、换词库跟随，两处工具栏同步
     function setBatchReadSpeed(speed) {
-      appState.batchReadSpeed = ["fast", "medium", "slow"].includes(speed) ? speed : "medium";
+      appState.batchReadSpeed = ["fast", "medium", "slow"].includes(speed) ? speed : "fast";
       saveState();
       updateBatchReadSpeedUI();
-      const label = appState.batchReadSpeed === "fast" ? "快（词间停顿最短）" : appState.batchReadSpeed === "slow" ? "慢（词间停顿最长，慢慢想意思）" : "中（词间停顿约1.3秒）";
+      const label = appState.batchReadSpeed === "fast" ? "快（停顿约0.7秒）" : appState.batchReadSpeed === "slow" ? "慢（停顿约2秒，慢慢想意思）" : "中（停顿约1.3秒）";
       showToast("连读速度：" + label, "🎧", 2000);
       // v1.39：点了切换快慢，就重新把当前卡片顶端钉回屏幕顶端
       if (batchController.active) {
@@ -4591,7 +4828,7 @@
     }
 
     function updateBatchReadSpeedUI() {
-      const s = appState.batchReadSpeed || "medium";
+      const s = appState.batchReadSpeed || "fast";
       const flashCls = (on) => on
         ? "px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition"
         : "px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition";
@@ -4612,7 +4849,7 @@
     // v1.46：快/中/慢三档的词间停顿都再加长一点——这个“慢”只是单词读完、等读下一个单词、弹下一个单词的间隔，
     // 发音本身不慢；卡片和语音同步出现（连读循环里先滚卡片、紧接着就读词，预加载保证语音已就绪）
     function batchReadGap() {
-      const s = appState.batchReadSpeed || "medium";
+      const s = appState.batchReadSpeed || "fast";
       if (s === "fast") return 700;
       if (s === "slow") return 2000;
       return 1300;
@@ -4709,6 +4946,13 @@
         return;
       }
       stopBatchSequence();
+      // v2.23：本轮连读的代次令牌——停止后立刻重开时旧循环凭它认出自己
+      // 已过期并退出，不与新一轮交错、收尾也不误杀新一轮；连读开始同时
+      // 作废旧三遍/短语序列（与新点按打断连读互为反向，语义一致）。
+      const batchToken = ++batchSeqToken;
+      tripleSeqToken++;
+      phraseSeqToken++;
+      const batchAlive = () => batchToken === batchSeqToken && !batchController.abort;
       batchController = { active: true, paused: false, abort: false, source };
 
       // v2.10：不再同步刷完剩余分批卡（大列表一次建几百张是长任务）——分批在后台
@@ -4737,11 +4981,11 @@
       updateBatchTriggerButtons();
 
       for (let i = 0; i < list.length; i++) {
-        if (batchController.abort) break;
-        while (batchController.paused && !batchController.abort) {
+        if (!batchAlive()) break; // v2.23：每词核对令牌，过期（已停止/重开/被打断）立刻退出
+        while (batchController.paused && batchAlive()) {
           await sleep(200);
         }
-        if (batchController.abort) break;
+        if (!batchAlive()) break;
 
         const item = list[i];
         // v2.19同步：推进到新词就重新钉卡——上一词期间手动滑开只松开当前词，
@@ -4795,23 +5039,27 @@
         // 在每遍前后都查，暂停时停在当前遍之后、继续时读下一遍，不叠播不串音
         const repeatTimes = appState.batchReadRepeat === 3 ? 3 : 1;
         for (let rep = 0; rep < repeatTimes; rep++) {
-          while (batchController.paused && !batchController.abort) {
+          while (batchController.paused && batchAlive()) {
             await sleep(200);
           }
-          if (batchController.abort) break;
-          await speakText(item.word, false);
-          if (batchController.abort) break;
+          if (!batchAlive()) break; // v2.23：每遍核对令牌
+          await speakText(item.word, false, null, "batch"); // v2.23：标明连读发起，不打断自己；同时作废旧三遍/短语序列
+          if (!batchAlive()) break;
           if (rep < repeatTimes - 1) await sleep(batchReadGap());
         }
 
-        if (batchController.abort) break;
+        if (!batchAlive()) break;
         await sleep(batchReadGap());
       }
 
-      if (!batchController.abort) {
-        showToast("本组单词顺序连读已完成！", "🎉");
+      // v2.23：只有仍是当前轮次的循环才收尾（完成提示 + 收连读条）；
+      // 已被停止/重开/新点按取代的旧循环静默退出，绝不误杀新一轮。
+      if (batchToken === batchSeqToken) {
+        if (!batchController.abort) {
+          showToast("本组单词顺序连读已完成！", "🎉");
+        }
+        stopBatchSequence();
       }
-      stopBatchSequence();
     }
 
     function toggleBatchPause() {
@@ -4833,6 +5081,7 @@
       // 收垫高块引起的滚动锚定微调也在末尾钉回停止瞬间的滚动位
       const stopScrollY = batchController.active ? window.scrollY : null;
       if (stopScrollY !== null) window.scrollTo({ top: stopScrollY, behavior: "auto" });
+      batchSeqToken++; // v2.23：停止即作废本轮令牌，旧循环醒来（暂停等待/词间间隔/发音返回）凭它退出；随后立刻重开领新令牌，旧循环不会续跑也不会误杀新一轮
       batchController.abort = true;
       batchController.active = false;
       batchController.paused = false;
@@ -5389,8 +5638,7 @@
       if (kind === "flash") {
         closeBankDropdown("flash");
         syncBankButtonLabel("flash");
-        // 多选不是单天，“用今天这组词进行反应测验”按钮藏起来
-        document.getElementById("btn-flash-to-quiz")?.classList.add("hidden");
+        // v2.27：多选也保留同一个橙色按钮，文案改成已选几个词库（renderFlashCards 里同步）
         renderFlashCards();
       } else {
         closeBankDropdown("quiz");
@@ -5607,22 +5855,81 @@
       flashSearchTimer = setTimeout(() => { flashSearchTimer = null; renderFlashCards(); }, 90);
     }
     function onFlashFilterChange() {
-      const val = document.getElementById("flash-day-select").value;
-      const toQuizBtn = document.getElementById("btn-flash-to-quiz");
-      if (val.startsWith("DAY_")) {
-        toQuizBtn.classList.remove("hidden");
-      } else {
-        toQuizBtn.classList.add("hidden");
-      }
+      syncFlashToQuizButton(); // v2.27：换词库按钮文案跟着换，按钮本身常显不再藏
       renderFlashCards();
     }
 
-    function quizCurrentFlashSelection() {
-      const val = document.getElementById("flash-day-select").value;
-      if (val.startsWith("DAY_")) {
-        const dayNum = Number(val.replace("DAY_", ""));
-        openDayInQuiz(dayNum);
+    // v2.27：闪卡页橙色按钮文案随当前所选词库走（同一个按钮、同一位置样式，
+    // 泰英确认不要新造按钮）。此前只有选某一天（DAY_N）时按钮才出现，选错词本
+    // 等其他词库按钮就没了，读完这组词没法一点就测；现在任何词库都在，
+    // 文案写清测的是哪组（错词本不写“今天”），带词数，空组也先显示 0 词、
+    // 点按时再提示。renderFlashCards 每次渲染都同步一次，标掌握/错题增减后
+    // 词数跟着变；只改文字不改布局。
+    function syncFlashToQuizButton() {
+      const btn = document.getElementById("btn-flash-to-quiz");
+      if (!btn) return;
+      btn.classList.remove("hidden");
+      let label;
+      if (flashBankMulti.length > 0) {
+        const seen = new Set();
+        VOCAB_DATA.forEach(w => { if (flashBankMulti.some(v => flashValueMatches(w, v))) seen.add(w.id); });
+        label = `⚡ 用已选 ${flashBankMulti.length} 个词库这组词进行反应测验（${seen.size}词）`;
+      } else {
+        const val = document.getElementById("flash-day-select").value;
+        const count = bankCountFor("flash", val);
+        if (val === "ALL") label = "⚡ 用全部词库随机抽10题进行反应测验";
+        else if (val === "STUBBORN") label = `⚡ 用错题本这组词进行反应测验（${count}词）`;
+        else if (val === "UNMASTERED") label = `⚡ 用尚未掌握这组词进行反应测验（${count}词）`;
+        else if (val === "MASTERED") label = `⚡ 用已掌握这组词进行反应测验（${count}词）`;
+        else if (val === "MASTERED_WRONG") label = `⚡ 用已攻克错题这组词进行反应测验（${count}词）`;
+        else if (val.startsWith("DAYWRONG_")) label = `⚡ 用 Day ${val.replace("DAYWRONG_", "")} 错题这组词进行反应测验（${count}词）`;
+        else if (val.startsWith("DAY_")) label = `⚡ 用 Day ${val.replace("DAY_", "")} 这组词进行反应测验（${count}词）`;
+        else label = `⚡ 用这组词进行反应测验（${count}词）`;
       }
+      setTextIfChanged(btn, label);
+    }
+
+    // v2.27：点橙色按钮——把闪卡当前选的这组词原样带到反应力测验开一轮。
+    // 单选把 value 写进测验题库（动态选项先重建再赋值，免得被静默吞掉，
+    // 同 quizDayWrongWords）；多选把整组勾选带过去合并去重。空组只提示、
+    // 不跳页不开空测验。搜索关键词只是闪卡筛选、不算词库，测验按所选词库出题。
+    function quizCurrentFlashSelection() {
+      const values = flashBankMulti.length > 0
+        ? [...flashBankMulti]
+        : [document.getElementById("flash-day-select").value];
+      populateDailyWrongQuizOptions();
+      populateConqueredBankOptions();
+      if (!values.includes("ALL")) {
+        const seen = new Set();
+        values.forEach(v => quizScopePool(v).forEach(w => seen.add(w.id)));
+        if (seen.size === 0) {
+          const emptyTips = {
+            STUBBORN: "错题本主栏目前为空，先去背词或测验吧！",
+            UNMASTERED: "尚未掌握的生词目前为空，全部都掌握啦！",
+            MASTERED: "已掌握的单词目前为空，先去背词标掌握吧！",
+            MASTERED_WRONG: "已攻克错题目前为空，先去攻克几道错题吧！",
+          };
+          showToast(emptyTips[values[0]] || "这组词目前为空，先换一组词再测吧！", "📕", 2600);
+          return;
+        }
+      }
+      const scopeSelect = document.getElementById("quiz-scope-select");
+      if (flashBankMulti.length > 0) {
+        quizBankMulti = values;
+        if (Array.from(scopeSelect.options).some(o => o.value === values[0])) scopeSelect.value = values[0];
+      } else {
+        quizBankMulti = [];
+        scopeSelect.value = values[0];
+        if (scopeSelect.value !== values[0]) { // 动态选项已被清掉（如该天错题清零）
+          showToast("这组词目前为空，先换一组词再测吧！", "📕", 2600);
+          syncFlashToQuizButton();
+          return;
+        }
+      }
+      syncBankButtonLabel("quiz");
+      const hadQuestions = quizState.questions.length > 0;
+      jumpToTab("tab-quiz");
+      if (hadQuestions) startNewQuiz(); // 没题时 switchTab 已按新题库自动开轮，不重复开
     }
 
     function toggleBlindMode() {
@@ -5638,6 +5945,8 @@
 
     // v1.46：单值筛选逻辑抽出来——多选时几个词库并起来（满足任一个就行），单选时走原来的一个值
     function flashValueMatches(item, filterVal) {
+      // v2.27：错题本主栏全部（与测验 STUBBORN 同口径）
+      if (filterVal === "STUBBORN" && !stubbornSet().has(item.id)) return false;
       if (filterVal === "UNMASTERED" && masteredSet().has(item.id)) return false;
       if (filterVal === "MASTERED" && !masteredSet().has(item.id)) return false;
       // v2.15：已攻克错题（错过后已掌握）——与「仅看已掌握」不同：从未错过的已掌握词不算，在主栏的也不算
@@ -6072,21 +6381,8 @@
       observeFlashCardsForPreload(grid, fromIdx);
     }
 
-    function flushFlashGridCards() {
-      const grid = document.getElementById("flash-cards-grid");
-      if (!grid) return;
-      flushGridChunks(flashGridState, grid, (item) => getGridCard(flashGridCardCache, item, { disableBlind: false, isStubbornView: false }, blindMode, false));
-    }
-
-    function flushStubbornGridCards() {
-      const grid = document.getElementById("stubborn-cards-grid");
-      if (!grid) return;
-      const isStubbornView = stubbornSubTab !== "mastered";
-      const cardOpts = isStubbornView ? { disableBlind: true, isStubbornView: true } : { disableBlind: true };
-      flushGridChunks(stubbornGridState, grid, (item) => getGridCard(stubbornGridCardCache, item, cardOpts, false, isStubbornView));
-    }
-
     function renderFlashCards() {
+      syncFlashToQuizButton(); // v2.27：橙色按钮文案/词数随当前词库与掌握/错题变化同步
       let list = getFilteredFlashWords();
       setTextIfChanged(document.getElementById("flash-count"), list.length);
 
@@ -6353,35 +6649,6 @@
       return true;
     }
 
-    // 编辑距离（Levenshtein）
-    function editDistance(a, b) {
-      const m = a.length, n = b.length;
-      if (m === 0) return n;
-      if (n === 0) return m;
-      let prev = Array.from({ length: n + 1 }, (_, j) => j);
-      for (let i = 1; i <= m; i++) {
-        const cur = [i];
-        for (let j = 1; j <= n; j++) {
-          cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-        }
-        prev = cur;
-      }
-      return prev[n];
-    }
-
-    // 最长公共子串长度
-    function longestCommonSubstr(a, b) {
-      let best = 0;
-      for (let i = 0; i < a.length; i++) {
-        for (let j = 0; j < b.length; j++) {
-          let k = 0;
-          while (i + k < a.length && j + k < b.length && a[i + k] === b[j + k]) k++;
-          if (k > best) best = k;
-        }
-      }
-      return best;
-    }
-
     // 共享字母数（按字母计数取交集）
     function commonLetterCount(a, b) {
       const ca = letterCountsCached(a), cb = letterCountsCached(b);
@@ -6617,7 +6884,15 @@
 
     // v1.46：单题库出题池抽出来——多选时几个题库并起来（满足任一个就行）要复用同一份逻辑
     function quizScopePool(scope) {
-      if (scope === "STUBBORN") {
+      if (scope === "UNMASTERED") {
+        // v2.27：尚未掌握——与闪卡同口径（不在已掌握名单里）
+        const mSetU = masteredSet();
+        return VOCAB_DATA.filter(w => !mSetU.has(w.id));
+      } else if (scope === "MASTERED") {
+        // v2.27：已掌握（含从未错过）——与闪卡同口径
+        const mSetM = masteredSet();
+        return VOCAB_DATA.filter(w => mSetM.has(w.id));
+      } else if (scope === "STUBBORN") {
         const sbSet3 = stubbornSet();
         return VOCAB_DATA.filter(w => sbSet3.has(w.id));
       } else if (scope === "MASTERED_WRONG") {
@@ -6944,20 +7219,25 @@
       // 发音按钮在作答按钮之外（不嵌套 button），点它只发音、stopPropagation，绝不作答；
       // 作答点击区是左侧主按钮；v2.15 答完后点主按钮改播该选项发音、不重判
       // （handleQuizOptionMainClick）。美/英音跟当前设置、本地包优先（speakText 原链）。
-      // v2.15 同版追加（泰英 2026-12-16：电脑端点好几次才选中）：外层整行也挂同一
-      // 处理——原来整行的 p-4 内边距、按钮与分隔线之间的空白、分隔线本身都没点击
-      // 处理，点在这些位置毫无反应。现整行（含字母徽章、单词、空白边缘、分隔区）
-      // 一次点击必选，唯右侧发音按钮除外（仍只发音不作答）；内层主按钮与发音按钮
-      // 都 stopPropagation，整行处理只接住落在按钮之外的点击，不双触发。答完后
-      // 点整行同主体口径播该选项发音。英选中整钮本就可点，无此死区。
+      // v2.24（泰英反馈：圆形发音按钮容易误触选答案）：选项拆成两个互不干扰的
+      // 区域——左侧文字区（主按钮，内边距在按钮内，徽章/单词/区内空白都算文字区）
+      // 点了才选答案；右侧发音区（76px 宽、与选项等高的按钮，圆形按钮放大到
+      // 46px，周围一圈空白同属发音区）点整块只发音、永不选答案；两区之间淡
+      // 分界线。外层容器不再挂作答点击（v2.15 的整行可点到此收回：当时是为消
+      // 死区，现在文字区的内边距与空白已并入主按钮，文字侧无死区；发音区空白
+      // 与分界线附近的点按只发音或无动作，再也不会误选）。答完后点文字区同
+      // v2.15 口径播该选项发音，发音区照常只发音。英选中选项无发音按钮
+      // （中文释义选项，题干有“再听一遍发音”），整钮作答口径不变；遮中文
+      // 盲测是闪卡遮字、没有选项，不在此列。全站带“选项 + 圆形发音按钮”的
+      // 测验界面只有这一处（反应力测验·中选英）。
       const optionsHtml = isZh ? q.options.map((opt, idx) => `
-              <div id="qopt-${opt.id}" onclick="handleQuizOptionMainClick('${opt.id}', this.querySelector('.quiz-opt-main'))" class="w-full text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-[#1e3a8a] hover:bg-blue-50/50 transition flex items-center gap-3 cursor-pointer">
-                <button onclick="event.stopPropagation(); handleQuizOptionMainClick('${opt.id}', this)" class="quiz-opt-main flex-1 min-w-0 text-left flex items-center gap-3 cursor-pointer" aria-label="选择 ${opt.word}">
+              <div id="qopt-${opt.id}" class="w-full text-left rounded-2xl border-2 border-slate-200 hover:border-[#1e3a8a] transition flex items-stretch overflow-hidden">
+                <button onclick="event.stopPropagation(); handleQuizOptionMainClick('${opt.id}', this)" class="quiz-opt-main flex-1 min-w-0 text-left flex items-center gap-3 px-4 py-4 cursor-pointer" aria-label="选择 ${opt.word}">
                   <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 font-extrabold text-sm flex items-center justify-center shrink-0">${["A", "B", "C", "D"][idx]}</span>
                   <span class="text-base sm:text-lg font-extrabold text-slate-800 break-words">${opt.word}</span>
                 </button>
                 <span class="quiz-opt-divider" aria-hidden="true"></span>
-                <button onclick="event.stopPropagation(); speakText('${opt.word.replace(/'/g, "\\'")}', false)" class="w-9 h-9 rounded-full bg-blue-50 hover:bg-blue-100 text-[#1e3a8a] border border-blue-200 flex items-center justify-center shrink-0 transition" aria-label="听 ${opt.word} 的发音">🔊</button>
+                <button onclick="event.stopPropagation(); speakText('${opt.word.replace(/'/g, "\\'")}', false)" class="quiz-opt-speak shrink-0 flex items-center justify-center cursor-pointer" aria-label="听 ${opt.word} 的发音"><span class="quiz-opt-speak-circle rounded-full bg-blue-50 text-[#1e3a8a] border border-blue-200 flex items-center justify-center">🔊</span></button>
               </div>
             `).join("") : q.options.map((opt, idx) => `
               <button onclick="handleQuizAnswer('${opt.id}', false)" id="qopt-${opt.id}" class="w-full text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-[#1e3a8a] hover:bg-blue-50/50 transition flex items-center gap-3">
@@ -6975,7 +7255,7 @@
             <div class="pt-1">
               <span class="text-2xl sm:text-3xl font-black text-slate-900 leading-snug">${target.meaning}</span>
             </div>
-            <div class="text-xs sm:text-sm font-bold text-slate-500">选出对应的英文单词（点选项右侧 🔊 可听发音，答完点选项也能听）</div>` : `
+            <div class="text-xs sm:text-sm font-bold text-slate-500">选出对应的英文单词（点右侧发音区只听发音，点文字才选答案）</div>` : `
             <div class="flex items-center justify-center gap-2">
               <span id="quiz-num-badge" style="filter: blur(6px);" class="text-xs font-extrabold bg-blue-100 text-[#1e3a8a] px-2.5 py-0.5 rounded-lg">[${target.num}]</span>
               ${isStubborn ? `<span class="text-xs font-extrabold bg-rose-100 text-rose-700 px-2.5 py-0.5 rounded-lg">📕 错题本词 · 已错${wrongCnt}次</span>` : ""}
@@ -7100,14 +7380,18 @@
         // 播该选项发音（handleQuizOptionMainClick 按 answered 分流，只发音不重判），
         // 右侧发音按钮照常可点。英选中无 .quiz-opt-main，整钮禁用口径不变。
         const mainBtn = btn.querySelector ? btn.querySelector(".quiz-opt-main") : null;
+        // v2.24：答后换色不换布局——中选英保持文字区/发音区两区结构
+        // （内边距在两区按钮内，容器不加 p-4/gap），英选中整钮保持原 p-4。
+        const layoutCls = mainBtn ? "flex items-stretch overflow-hidden" : "p-4 flex items-center gap-3";
         if (opt.id === target.id) {
-          btn.className = "w-full text-left p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-emerald-950 flex items-center gap-3";
+          btn.className = "w-full text-left rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-emerald-950 " + layoutCls;
         } else if (opt.id === selectedId) {
-          btn.className = "w-full text-left p-4 rounded-2xl border-2 border-rose-500 bg-rose-50 text-rose-950 flex items-center gap-3";
+          btn.className = "w-full text-left rounded-2xl border-2 border-rose-500 bg-rose-50 text-rose-950 " + layoutCls;
         } else {
-          btn.className = "w-full text-left p-4 rounded-2xl border-2 border-slate-100 bg-slate-50/50 text-slate-400 flex items-center gap-3";
+          btn.className = "w-full text-left rounded-2xl border-2 border-slate-100 bg-slate-50/50 text-slate-400 " + layoutCls;
         }
-        // v2.15：中选英答后整行可点播发音，手型光标保留（英选中无主按钮、不加）
+        // v2.15/v2.24：中选英答后文字区可点播发音（发音区本就只发音），
+        // 两区手型光标各自保留（英选中无主按钮、不加）
         if (mainBtn) btn.classList.add("cursor-pointer");
       });
 
@@ -7781,7 +8065,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "1.1";
+    const WEB_VERSION = "1.2";
     let changelogLoaded = false;
 
     function isInAppShell() {
@@ -7831,20 +8115,54 @@
       loadChangelog(false);
     }
 
+    // v2.30：每次打开都重新拉（此前一个页面会话只拉一次，长开的标签页
+    // 重开弹窗永远看旧日志）；no-store + 缓存戳绕浏览器与 CDN 的 5 分钟
+    // 缓存；Pages/raw/jsDelivr 三源依次试，顶部版本不低于当前网页版的
+    // 第一份就用，三源都旧则显示其中最新的一份，以后更新自动跟上。
+    function changelogTopVersion(md) {
+      const m = String(md || "").match(/^##\s*v([0-9]+(?:\.[0-9]+)*)/m);
+      return m ? m[1] : "0";
+    }
     function loadChangelog(force) {
       const box = document.getElementById("changelog-body");
-      if (!box || (changelogLoaded && !force)) return;
-      box.innerHTML = '<div class="text-slate-500 font-bold">正在加载更新日志…</div>';
-      fetch("https://raw.githubusercontent.com/qingling231011/english-rabbit-777/main/CHANGELOG.md?t=" + Date.now())
-        .then((res) => { if (!res.ok) throw new Error("HTTP " + res.status); return res.text(); })
-        .then((md) => {
-          box.innerHTML = renderChangelogMarkdown(md);
-          changelogLoaded = true;
-        })
-        .catch(() => {
-          box.innerHTML = '<div class="space-y-2"><div class="font-bold text-rose-600">更新日志加载失败，请联网后再试。</div>' +
-            '<button onclick="loadChangelog(true)" class="px-3.5 py-2 rounded-xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-xs sm:text-sm font-extrabold transition">重试</button></div>';
-        });
+      if (!box) return;
+      if (!changelogLoaded) {
+        box.innerHTML = '<div class="text-slate-500 font-bold">正在加载更新日志…</div>';
+      }
+      const sources = [
+        "https://qingling231011.github.io/english-rabbit-777/CHANGELOG.md",
+        "https://raw.githubusercontent.com/qingling231011/english-rabbit-777/main/CHANGELOG.md",
+        "https://cdn.jsdelivr.net/gh/qingling231011/english-rabbit-777@main/CHANGELOG.md"
+      ];
+      let best = null;
+      const trySource = (i) => {
+        if (i >= sources.length) {
+          if (best) {
+            box.innerHTML = renderChangelogMarkdown(best);
+            changelogLoaded = true;
+          } else if (!changelogLoaded) {
+            box.innerHTML = '<div class="space-y-2"><div class="font-bold text-rose-600">更新日志加载失败，请联网后再试。</div>' +
+              '<button onclick="loadChangelog(true)" class="px-3.5 py-2 rounded-xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-xs sm:text-sm font-extrabold transition">重试</button></div>';
+          }
+          return;
+        }
+        const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), 6000) : null;
+        fetch(sources[i] + "?t=" + Date.now(), { cache: "no-store", signal: ctrl ? ctrl.signal : undefined })
+          .then((res) => { if (!res.ok) throw new Error("HTTP " + res.status); return res.text(); })
+          .then((md) => {
+            if (timer) clearTimeout(timer);
+            if (!best || compareWebVersions(changelogTopVersion(md), changelogTopVersion(best)) > 0) best = md;
+            if (compareWebVersions(changelogTopVersion(md), WEB_VERSION) >= 0) {
+              box.innerHTML = renderChangelogMarkdown(md);
+              changelogLoaded = true;
+              return;
+            }
+            trySource(i + 1);
+          })
+          .catch(() => { if (timer) clearTimeout(timer); trySource(i + 1); });
+      };
+      trySource(0);
     }
 
     function escapeAboutHtml(text) {
