@@ -138,6 +138,16 @@
     html.dark .hover\:bg-amber-100:hover { background-color: #451a03; }
     html.dark .hover\:bg-blue-100:hover { background-color: #172554; }
     html.dark .hover\:text-slate-900:hover { color: #f1f5f9; }
+    /* v1.3 同步700词v2.33：补齐浅色悬停底的深色映射——深色下悬停/点按
+       粘住 hover 时浅蓝/浅绿/浅红/浅灰底直接盖上，浅色字压浅底看不清。
+       色相不变、只压暗。 */
+    html.dark .hover\:bg-blue-50:hover { background-color: #172554; }
+    html.dark .hover\:bg-blue-50\/50:hover { background-color: rgba(23,37,84,0.5); }
+    html.dark .hover\:bg-blue-50\/60:hover { background-color: rgba(23,37,84,0.6); }
+    html.dark .hover\:bg-emerald-50:hover { background-color: #022c22; }
+    html.dark .hover\:bg-rose-100:hover { background-color: #4c0519; }
+    html.dark .hover\:bg-slate-200:hover { background-color: #334155; }
+    html.dark .hover\:text-emerald-700:hover { color: #6ee7b7; }
     html.dark input,
     html.dark select,
     html.dark textarea { background-color: #1e293b; color: #e2e8f0; border-color: #334155; }
@@ -341,6 +351,17 @@
       box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.2) !important;
       background-color: #eff6ff !important;
     }
+    /* v1.3 同步700词v2.33：深色模式顺序连读当前卡此前只有浅色高亮底
+       #eff6ff，深色下文字已映射成浅色，白底白字看不见。深色改深蓝高亮底
+       + 亮蓝边框 + 更实光圈；浅色一字未动。错题本连读共用同一类。 */
+    html.dark .card-active-reading {
+      border-color: #60a5fa !important;
+      box-shadow: 0 0 0 4px rgba(96, 165, 250, 0.38), 0 10px 28px rgba(37, 99, 235, 0.28) !important;
+      background: linear-gradient(180deg, #23406e, #1c3358) !important;
+    }
+    /* v1.3 同步700词v2.33：分段胶囊选中态深色下选中底与容器同色看不清，
+       选中底提亮一档 #334155；未选中与浅色不动。 */
+    html.dark .bg-slate-100 > .bg-white { background-color: #334155; }
 
     /* 内容切换动画：只淡入，不从下面往上滑——之前是从 translateY(8px) 滑到 0，跳模块时看着就是从下往上跳了一小段 */
     @keyframes fadeSlide {
@@ -429,6 +450,19 @@
     html.dark #quiz-options-list > .border-slate-100 { opacity: 0.55; }
     html.dark #quiz-options-list > .border-emerald-500 { box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.35), 0 4px 18px rgba(16, 185, 129, 0.12); }
     html.dark #quiz-options-list > .border-rose-500 { box-shadow: 0 0 0 1px rgba(244, 63, 94, 0.35), 0 4px 18px rgba(244, 63, 94, 0.12); }
+    /* v1.3 同步700词v2.33：测验答后深色状态——选对/选错改深绿/深红渐变底
+       + 提亮边框（此前底色几乎与页面同色，只剩边框）；其余选项压暗
+       55%→75% 文字不发灰；开始前遮罩白雾换深色半透明，遮挡强度不变。 */
+    html.dark #quiz-options-list > .border-emerald-500 {
+      background: linear-gradient(180deg, #065f46, #022c22);
+      border-color: #34d399;
+    }
+    html.dark #quiz-options-list > .border-rose-500 {
+      background: linear-gradient(180deg, #881337, #4c0519);
+      border-color: #fb7185;
+    }
+    html.dark #quiz-options-list > .border-slate-100 { opacity: 0.75; }
+    html.dark #quiz-stage .bg-white\/50 { background-color: rgba(15, 23, 42, 0.55); }
 
     /* ============================================================
        v1.78：顶栏 = 灵动岛之前原版布局（对照提交 f354111 / v1.61）
@@ -8065,7 +8099,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "1.2";
+    const WEB_VERSION = "1.3";
     let changelogLoaded = false;
 
     function isInAppShell() {
