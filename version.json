@@ -1,8 +1,8 @@
 {
   "changelogUrl": "https://raw.githubusercontent.com/qingling231011/english-rabbit-777/main/CHANGELOG.md",
-  "releaseNotes": "v1.4：全套同步专升本700词 v2.34–v2.63 网页改动——新增学习数据页签（熟练度分层、26天热力格、今日建议复习、真保留率、错题攻克/回流、反应慢榜）、测验答后两排自评（真会/推出来/猜的 + 先想起/看选项想起）与自评速查、选对自动已掌握/选错进错题本、错题本直接移出（不标已掌握）、聪明干扰项、已掌握但不稳、桌面测验布局与多处界面修复。777词库/进度/语音资源包不动，旧备份可直接导入。语音资源包仍 v1.0。",
+  "releaseNotes": "v1.5：同步专升本700词 v2.64–v2.68 网页改动——自评按钮选中态悬停字色修复、自评速查补 evidence→evident 例子、单词详细卡片弹窗统一不透明实底（不分掌握状态）、学习数据加评价层（顶部总评三卡+每块评价）、以练代学全部轮次全量纳入走势/反应/导出（第一轮看隔天保留、巩固轮看进步）。777词库/进度/语音资源包不动，旧备份可直接导入。语音资源包仍 v1.0。",
   "webDownloadUrl": "https://raw.githubusercontent.com/qingling231011/english-rabbit-777/main/index.html",
-  "webVersion": "1.4",
+  "webVersion": "1.5",
   "voicePack": {
     "version": "1.0",
     "url": "https://github.com/qingling231011/english-rabbit-777/releases/download/voice-pack-v1/english-rabbit-777-voice-pack-v1.zip",

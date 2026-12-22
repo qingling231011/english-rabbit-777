@@ -896,14 +896,21 @@
     /* v2.58 选错自评：真会灰掉不可点（选错不成立），推出来/猜的可点 */
     .self-rate-btn:disabled { background:#f1f5f9; border-color:#e2e8f0; color:#94a3b8; cursor:not-allowed; opacity:.65; }
     .self-rate-btn.picked-know { background:#2563eb; border-color:#2563eb; color:#ffffff; }
-    .self-rate-btn.picked-derived { background:#d99a2b; border-color:#d99a2b; color:#ffffff; }
+    .self-rate-btn.picked-derived { background:#d99a2b; border-color:#d99a2b; color:#2a1503; }
     .self-rate-btn.picked-guess { background:#be123c; border-color:#be123c; color:#ffffff; }
+    /* v2.64：选中态悬停/聚焦字色不被未选中悬停蓝字盖掉（悬停规则优先级更高，红底蓝字看不清） */
+    .self-rate-btn.picked-know:not(:disabled):hover, .self-rate-btn.picked-know:focus-visible { border-color:#2563eb; color:#ffffff; filter:brightness(1.07); }
+    .self-rate-btn.picked-derived:not(:disabled):hover, .self-rate-btn.picked-derived:focus-visible { border-color:#d99a2b; color:#2a1503; filter:brightness(1.05); }
+    .self-rate-btn.picked-guess:not(:disabled):hover, .self-rate-btn.picked-guess:focus-visible { border-color:#be123c; color:#ffffff; filter:brightness(1.07); }
     .self-rate-hint { font-size:12px; color:#94a3b8; font-weight:600; }
     html.dark .self-rate-label { color:#a8b6c9; }
     html.dark .self-rate-btn { background:#1e2a3f; border-color:#334155; color:#cbd5e1; }
-    html.dark .self-rate-btn.picked-know { background:#2563eb; color:#ffffff; }
-    html.dark .self-rate-btn.picked-derived { background:#b97f22; color:#ffffff; }
-    html.dark .self-rate-btn.picked-guess { background:#9f1239; color:#ffffff; }
+    html.dark .self-rate-btn.picked-know { background:#2563eb; border-color:#2563eb; color:#ffffff; }
+    html.dark .self-rate-btn.picked-derived { background:#b97f22; border-color:#b97f22; color:#1c0a00; }
+    html.dark .self-rate-btn.picked-guess { background:#9f1239; border-color:#9f1239; color:#ffffff; }
+    html.dark .self-rate-btn.picked-know:not(:disabled):hover, html.dark .self-rate-btn.picked-know:focus-visible { border-color:#2563eb; color:#ffffff; }
+    html.dark .self-rate-btn.picked-derived:not(:disabled):hover, html.dark .self-rate-btn.picked-derived:focus-visible { border-color:#b97f22; color:#1c0a00; }
+    html.dark .self-rate-btn.picked-guess:not(:disabled):hover, html.dark .self-rate-btn.picked-guess:focus-visible { border-color:#9f1239; color:#ffffff; }
     html.dark .self-rate-btn:disabled { background:#16202f; border-color:#26344a; color:#5b6b82; }
     /* v2.54 自评速查：入口小字不抢眼，弹窗/首页小卡共用克制样式 */
     .self-rate-help { font-size:12px; font-weight:700; color:#64748b; background:none; border:none;
@@ -962,7 +969,28 @@
     html.dark #tab-data .learn-self-stack .know { background:#5b93dd; }
     html.dark #tab-data .learn-self-stack .derived { background:#8a6d33; }
     html.dark #tab-data .learn-self-stack .guess { background:#8c4a5a; }
+    /* v2.68 走势全量轮次：横向滚动看全部，不截断最近几轮 */
+    #tab-data .learn-bars-scroll { overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch;
+      scrollbar-width:thin; padding-bottom:4px; }
+    #tab-data .learn-bars-scroll .learn-bars { min-width:max-content; }
+    #tab-data .learn-bars-scroll .learn-bar-wrap { flex:0 0 34px; }
+    #tab-data .learn-rows-scroll { max-height:420px; overflow-y:auto; -webkit-overflow-scrolling:touch; }
     #tab-data .learn-verdict { font-size:15px; line-height:1.7; color:var(--ld-ink); font-weight:650; margin-top:8px; }
+    /* v2.67 评价层：每块统计后一句评价+行动，左蓝线浅底与统计说明分开 */
+    #tab-data .learn-eval { margin-top:14px; padding:12px 14px; border-left:3px solid var(--ld-accent);
+      background:#f2f7fe; border-radius:0 12px 12px 0; font-size:13.5px; line-height:1.7; color:#1e3a5f; }
+    #tab-data .learn-eval strong { color:var(--ld-accent); margin-right:6px; }
+    html.dark #tab-data .learn-eval { background:#16263f; color:#dbeafe; }
+    html.dark #tab-data .learn-eval strong { color:#93c5fd; }
+    #tab-data .learn-verdict-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:0; margin-top:16px; }
+    #tab-data .learn-verdict-card { padding:2px 0; }
+    #tab-data .learn-verdict-card + .learn-verdict-card { border-left:1px solid #edf1f6; padding-left:16px; margin-left:16px; }
+    html.dark #tab-data .learn-verdict-card + .learn-verdict-card { border-left-color:#26334a; }
+    #tab-data .learn-verdict-main { font-size:16px; font-weight:800; color:var(--ld-ink); line-height:1.45; margin-top:4px; }
+    @media (max-width:640px) { #tab-data .learn-verdict-grid { grid-template-columns:1fr; gap:14px; }
+      #tab-data .learn-verdict-card + .learn-verdict-card { border-left:0; padding-left:0; margin-left:0;
+        border-top:1px solid #edf1f6; padding-top:12px; }
+      html.dark #tab-data .learn-verdict-card + .learn-verdict-card { border-top-color:#26334a; } }
     /* 桌面：留白再放大一档，标题不跟着膨胀（v2.39 放大口径保留在数字上） */
     @media (min-width:1024px) {
       #tab-data > div:first-child { padding:30px; }
@@ -1347,6 +1375,21 @@
       max-height: calc(100dvh - 32px); overflow-y: auto;
     }
     #changelog-body { max-height: none; overflow-y: visible; }
+    /* v2.66：单词详细卡片弹窗不透明实底（泰英 2026-12-21 复查：推出来/
+       猜对榜点 frustration 仍透出底下榜单）。根因：详细卡复用闪卡本体，
+       已掌握卡在闪卡页是 bg-emerald-50/35 半透明浅绿（压在页面浅底上
+       没事），搬进弹窗后压在深色遮罩+榜单上，底下文字透上来；v2.56
+       说修了但这条半透明类一直在。修法只作用弹窗内：卡面强制 98%
+       不透明实底——未掌握白/深灰、已掌握浅绿/深绿，遮罩照常；
+       闪卡页/错题本卡面原样不动。所有入口（今日建议/补学/顽固榜/
+       不稳榜/反应慢榜/推出来猜对榜/看选项想起榜）都走同一个
+       learn-word-modal，一处覆盖全部。 */
+    /* v2.67 泰英补充：弹窗统一白底（深色统一深色实底），不分掌握状态，
+       已掌握不再浅绿底（frank 截图）；只作用弹窗，闪卡页卡面不动 */
+    #learn-word-card-body > div,
+    #learn-word-card-body > div.bg-emerald-50\/35 { background-color: rgba(255,255,255,0.98); }
+    html.dark #learn-word-card-body > div,
+    html.dark #learn-word-card-body > div.bg-emerald-50\/35 { background-color: rgba(30,41,59,0.98); }
     /* C 学习数据手机：走势柱偶数标签隐藏（visibility 保高度、柱底对齐不变）；
        learn-head 左侧可收缩、右侧按钮不换行不被压；≤400 三卡收紧 */
     .learn-head > div:first-child { flex: 1 1 auto; min-width: 0; }
@@ -1732,8 +1775,9 @@
             <p class="method-step-note">练出错误就重新再来一轮，选对了标记已掌握，反复练到记住为止。</p></div>
         </div>
         <p class="text-sm sm:text-base text-slate-600">
-          学习数据也按这个方法记：<strong>同一天同一组词的第一轮</strong>最能看出真掌握多少，
-          后面错后重练的高正确率算<strong>巩固</strong>、不冒充真掌握；今日建议复习不会把今天刚练过的词又推回来。
+          学习数据也按这个方法记：<strong>以练代学、每一轮都算数</strong>——
+          同一天同一组词的第一轮反映隔天还记得多少，后面反复练的轮次反映巩固进步，
+          两者一起看才完整；今日建议复习不会把今天刚练过的词又推回来。
         </p>
         <!-- v2.54 自评速查小卡：低调折叠，不喧宾夺主，展开照着点 -->
         <details class="cheat-home">
@@ -1747,13 +1791,14 @@
             <tr><td>选项前就想起准确意思，一眼选对</td><td><span class="cheat-tag know">真会</span></td><td><span class="cheat-tag recall-first">先想起</span></td></tr>
             <tr><td>先想的答案不在选项里，再靠选项判断选对</td><td><span class="cheat-tag derived">推出来</span></td><td><span class="cheat-tag recall-after">看选项想起</span></td></tr>
             <tr><td>派生词靠词根关系＋后缀词性判断选对</td><td><span class="cheat-tag derived">推出来</span></td><td>选项前想起大概意思→<span class="cheat-tag recall-first">先想起</span>；看到选项才锁定→<span class="cheat-tag recall-after">看选项想起</span></td></tr>
+            <tr><td>看到 evident 先想到 evidence（证据）、靠后缀判断是形容词，准确意思「明显的、显然的」看选项才想起</td><td><span class="cheat-tag derived">推出来</span></td><td><span class="cheat-tag recall-after">看选项想起</span></td></tr>
             <tr><td>不知道目标词意思，靠另外三个选项排除选对</td><td><span class="cheat-tag derived">推出来</span></td><td><span class="cheat-tag recall-after">看选项想起</span></td></tr>
             <tr><td>靠「这个中文对应的英文不在所选词库里」排除选对</td><td><span class="cheat-tag derived">推出来</span>（不是猜，但更弱一层）</td><td><span class="cheat-tag recall-after">看选项想起</span></td></tr>
             <tr><td>完全没印象，纯蒙对</td><td><span class="cheat-tag guess">猜的</span></td><td><span class="cheat-tag recall-miss">看选项也没想起</span></td></tr>
             <tr><td>靠排除/派生判断了，但选错了</td><td><span class="cheat-tag derived">推出来</span>（真会灰掉）</td><td>看选项才锁定→<span class="cheat-tag recall-after">看选项想起</span>；没想起→<span class="cheat-tag recall-miss">看选项也没想起</span></td></tr>
             <tr><td>完全没印象，纯蒙错</td><td><span class="cheat-tag guess">猜的</span>（真会灰掉）</td><td><span class="cheat-tag recall-miss">看选项也没想起</span></td></tr>
           </table>
-          <p class="cheat-note" style="margin-top:10px">拿不准就往弱一档点：把半会标成真会，数据会骗自己；标弱一点，只会多复习一次。点推出来/猜的/看选项想起的词会进「已掌握但不稳」优先回看，不是惩罚，是把半会的词提前捞回来。选错自评单独统计，不进真会率。</p>
+          <p class="cheat-note" style="margin-top:10px">推出来也是会：词根后缀能判断是真本事，只是还没到一眼想起准确意思，所以和真会分开标、多回看。拿不准就往弱一档点：把半会标成真会，数据会骗自己；标弱一点，只会多复习一次。点推出来/猜的/看选项想起的词会进「已掌握但不稳」优先回看，不是惩罚，是把半会的词提前捞回来。选错自评单独统计，不进真会率。</p>
         </details>
         <div class="flex flex-wrap items-center gap-2">
           <button onclick="jumpToTab('tab-flash')" class="px-4 py-2.5 rounded-2xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">🎧 去读一轮</button>
@@ -2219,10 +2264,9 @@
           今日建议复习、熟练度分层、26 天热力格、未来 7 天到期、本周对比、顽固词榜、测验走势和反应速度都在下面，测验数据只是手段。答对但反应慢说明还不熟练，反应变快才是真在变熟，所以正确率和反应一起看。
         </p>
         <p class="text-sm sm:text-base text-slate-600">
-          记录按你的学习方法解读：读一轮→测一轮分流→组合复习前几天→错后重来一轮反复练。
-          <strong>同一天同一组词的第一轮看真掌握</strong>，后面重练轮的高正确率只算巩固；
-          你每天练到最后一遍全部过关才停，所以当天最后一轮必然 100%，那是练到过关的结果、不代表真掌握，
-          真掌握看隔天第一轮 + 累计错次 + 反应 + 答对自评（真会/推出来/猜的，答对后顺手点、不点记未评）；已标掌握但错过 3 次以上或自评推/猜多的词单列「已掌握但不稳」，优先回看。
+          记录按你的学习方法解读：读一遍就练、反复练加强学习，<strong>每一轮都记录、都纳入分析</strong>，之前几天的数据全在。
+          同一天同一组词的第一轮反映隔天保留，后面轮次反映巩固进步，两者都评价、不以第一轮为唯一标准；
+          当天最后一轮练到过关说明这一遍练通了，隔天第一轮再验证记得多少，再结合累计错次 + 反应 + 答对自评（真会/推出来/猜的）一起看；已标掌握但错过 3 次以上或自评推/猜多的词单列「已掌握但不稳」，优先回看。
           现在以英选中为主，中选英样本少时差距只供参考、不施压。
         </p>
         <div class="flex flex-wrap items-center gap-2">
@@ -2398,13 +2442,14 @@
         <tr><td>选项前就想起准确意思，一眼选对</td><td><span class="cheat-tag know">真会</span></td><td><span class="cheat-tag recall-first">先想起</span></td></tr>
         <tr><td>先想的答案不在选项里，再靠选项判断选对</td><td><span class="cheat-tag derived">推出来</span></td><td><span class="cheat-tag recall-after">看选项想起</span></td></tr>
         <tr><td>派生词靠词根关系＋后缀词性判断选对</td><td><span class="cheat-tag derived">推出来</span></td><td>选项前想起大概意思→<span class="cheat-tag recall-first">先想起</span>；看到选项才锁定→<span class="cheat-tag recall-after">看选项想起</span></td></tr>
+        <tr><td>看到 evident 先想到 evidence（证据）、靠后缀判断是形容词，准确意思「明显的、显然的」看选项才想起</td><td><span class="cheat-tag derived">推出来</span></td><td><span class="cheat-tag recall-after">看选项想起</span></td></tr>
         <tr><td>不知道目标词意思，靠另外三个选项排除选对</td><td><span class="cheat-tag derived">推出来</span></td><td><span class="cheat-tag recall-after">看选项想起</span></td></tr>
         <tr><td>靠「这个中文对应的英文不在所选词库里」排除选对</td><td><span class="cheat-tag derived">推出来</span>（不是猜，但更弱一层）</td><td><span class="cheat-tag recall-after">看选项想起</span></td></tr>
         <tr><td>完全没印象，纯蒙对</td><td><span class="cheat-tag guess">猜的</span></td><td><span class="cheat-tag recall-miss">看选项也没想起</span></td></tr>
             <tr><td>靠排除/派生判断了，但选错了</td><td><span class="cheat-tag derived">推出来</span>（真会灰掉）</td><td>看选项才锁定→<span class="cheat-tag recall-after">看选项想起</span>；没想起→<span class="cheat-tag recall-miss">看选项也没想起</span></td></tr>
             <tr><td>完全没印象，纯蒙错</td><td><span class="cheat-tag guess">猜的</span>（真会灰掉）</td><td><span class="cheat-tag recall-miss">看选项也没想起</span></td></tr>
       </table>
-      <p class="cheat-note">拿不准就往弱一档点：把半会标成真会，数据会骗自己；标弱一点，只会多复习一次。点推出来/猜的/看选项想起的词会进「已掌握但不稳」优先回看，不是惩罚，是把半会的词提前捞回来。选错自评单独统计，不进真会率。</p>
+      <p class="cheat-note">推出来也是会：词根后缀能判断是真本事，只是还没到一眼想起准确意思，所以和真会分开标、多回看。拿不准就往弱一档点：把半会标成真会，数据会骗自己；标弱一点，只会多复习一次。点推出来/猜的/看选项想起的词会进「已掌握但不稳」优先回看，不是惩罚，是把半会的词提前捞回来。选错自评单独统计，不进真会率。</p>
       <button onclick="closeSelfRateCheat()" class="w-full py-2.5 px-4 rounded-xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-sm font-extrabold transition shadow-sm">知道了</button>
     </div>
   </div>
@@ -3437,11 +3482,11 @@
     function quizHistoryGroupKeyOf(h) {
       return [...quizHistoryScopes(h)].sort().join("|");
     }
-    // v2.38 学习方法口径（泰英 2026-12-20）：每天读一轮→测一轮分流→
-    // 经常组合复习之前几天→练出错误重新再来一轮、反复练熟。所以同一
-    // 本地日期 + 同一题库组合 + 同一模式的第一轮最能说明真掌握，后续
-    // 轮次是错后重练的巩固（刚练过，正确率天然偏高，不等于真掌握）。
-    // 走势结论与模式差距只用当天第一轮算，巩固轮只标注呈现。
+    // 学习方法口径（泰英 2026-12-21 修正）：以练代学，读一遍就练、
+    // 反复练，后面轮次也在加强学习、同样重要。同一本地日期+同一组合+
+    // 同一模式的第一轮反映隔天保留，后续轮次反映巩固进步，两者都评价，
+    // 不以第一轮为终点/实际掌握唯一标准。全部轮次全量纳入走势与评价，
+    // 图表可滚动看全部，不截断只看最近/第一轮。
     // 返回与 hist 等长的标注数组：{roundOfDay: 当天第几轮, isFirst: 是否第一轮}
     function annotateQuizRounds(hist) {
       const seen = new Map();
@@ -3510,6 +3555,49 @@
       }
       sentence += roundReactionVerdict(latest) + "。";
       return { latest, prevCount: prev.length, prevAvg, delta, sentence };
+    }
+    // v2.68 反应全量评价：全部轮次都算——最近一轮 vs 之前全部轮次平均
+    // （巩固进步），同时单列第一轮隔天保留对比，两者都评价不丢弃。
+    function reactionInsightAllRounds(rounds, marks) {
+      if (!rounds || !rounds.length) return null;
+      const latest = rounds[rounds.length - 1];
+      const latestMark = marks[marks.length - 1];
+      const withReact = rounds.filter(h => h.avgReactionSec !== null && h.avgReactionSec !== undefined);
+      const prevAll = withReact.slice(0, -1);
+      const avgOf = (arr) => arr.length
+        ? Math.round((arr.reduce((a, h) => a + h.avgReactionSec, 0) / arr.length) * 10) / 10 : null;
+      const prevAllAvg = avgOf(prevAll);
+      const deltaAll = (prevAllAvg !== null && latest.avgReactionSec !== null && latest.avgReactionSec !== undefined)
+        ? Math.round((latest.avgReactionSec - prevAllAvg) * 10) / 10 : null;
+      const firsts = rounds.filter((h, i) => marks[i].isFirst);
+      const firstInsight = reactionInsightFromFirsts(firsts);
+      // 最近一天同组合同模式：第一轮 -> 最后一轮的巩固进步
+      const latestDay = localDateKey(latest.t);
+      const dayRounds = rounds.filter((h, i) => localDateKey(h.t) === latestDay && h.mode === latest.mode);
+      const dayFirst = dayRounds[0], dayLast = dayRounds[dayRounds.length - 1];
+      let sentence = "全部 " + rounds.length + " 轮都纳入（第一轮 " + firsts.length +
+        " 轮看隔天保留、巩固轮 " + (rounds.length - firsts.length) + " 轮看巩固进步）。最近一轮（" +
+        (latest.mode === "zh" ? "中选英" : "英选中") + (latestMark.isFirst ? " · 当天第一轮" : " · 巩固轮第 " + latestMark.roundOfDay + " 轮") +
+        "）正确率 " + latest.accuracy + "%、答对平均反应 " +
+        (latest.avgReactionSec === null || latest.avgReactionSec === undefined ? "—" : latest.avgReactionSec + " 秒") + "。";
+      if (deltaAll !== null) {
+        sentence += "和之前全部 " + prevAll.length + " 轮平均反应 " + prevAllAvg + " 秒比，" +
+          (deltaAll <= -0.3 ? "快了 " + Math.abs(deltaAll) + " 秒——反复练在起作用，反应真在变快。"
+           : deltaAll >= 0.3 ? "慢了 " + deltaAll + " 秒——结合正确率看，是这组更难还是有些词在遗忘。"
+           : "基本持平，反应速度很稳。");
+      }
+      if (dayRounds.length >= 2 && dayFirst !== dayLast) {
+        sentence += "最近一天从第一轮 " + dayFirst.accuracy + "%" +
+          (dayFirst.avgReactionSec != null ? "/" + dayFirst.avgReactionSec + " 秒" : "") +
+          " 练到最后一轮 " + dayLast.accuracy + "%" +
+          (dayLast.avgReactionSec != null ? "/" + dayLast.avgReactionSec + " 秒" : "") +
+          "，这是以练代学的巩固进步，同样算数。";
+      }
+      if (firstInsight && firsts.length >= 2) {
+        sentence += "隔天保留单看第一轮：" + firstInsight.sentence;
+      }
+      return { latest, prevAllAvg, prevAllCount: prevAll.length, deltaAll,
+        firstCount: firsts.length, totalRounds: rounds.length, sentence };
     }
     // 一轮完成记一条历史（renderQuizSummary 调，historyRecorded 防重复）。
     // avgReactionSec 沿用本轮 reactionTimes 口径：只统计答对题的反应秒数，
@@ -3921,7 +4009,8 @@
           card(masteredOnly, "", "真掌握", unstableMastered ? "含 " + unstableMastered + " 个已掌握但不稳" : "已标掌握、不在错题本") +
           card(stubbornN, "rose", "还没记住", highRisk ? "错题本主栏 · " + highRisk + " 个错≥3次" : "错题本主栏") +
           card(dueMastered, "amber", "到期回看", "已掌握但久没测、易遗忘") +
-        '</div><p class="learn-note">' + sentence + '</p></div>';
+        '</div><p class="learn-note">' + sentence + '</p>' +
+        learnEvalHtml(evalMastery({ masteredOnly, stubbornN, dueMastered, unstableMastered })) + '</div>';
     }
     // =====================================================================
     // v2.42 新增五块直观统计 + 逐题日志深挖（泰英批准推荐 5 个全做，并
@@ -4034,7 +4123,7 @@
         '<div class="learn-layer-grid">' + cards + '</div>' +
         '<p class="learn-note">还没学 ' + d.unlearned + ' 个（含直接移除暂不学的词），不进上面的条和百分比，按天往下推进就行。</p>' +
         '<p class="learn-note">' + d.sentence +
-        '五层口径：眼熟还没记住=在错题本里、最近还是答错（或练过还没攻克），下一步最该攻；已掌握但不稳=标了掌握但累计错3次以上，或自评多是推出来/猜的、靠选项才想起，隔段时间容易再错，优先回看；已掌握=错1–2次后攻克或手动标记，相对稳；牢固=一次就答对且已掌握，最稳；还没学=没练过的，单独一行不拼百分比。当天最后一轮100%是练到过关的结果，真掌握看隔天第一轮+错次+反应+自评。</p></div>';
+        '</p>' + learnEvalHtml(evalLayers(d)) + '<p class="learn-note">五层口径：眼熟还没记住=在错题本里、最近还是答错（或练过还没攻克），下一步最该攻；已掌握但不稳=标了掌握但累计错3次以上，或自评多是推出来/猜的、靠选项才想起，隔段时间容易再错，优先回看；已掌握=错1–2次后攻克或手动标记，相对稳；牢固=一次就答对且已掌握，最稳；还没学=没练过的，单独一行不拼百分比。以练代学每一轮都算：第一轮看隔天保留、后续轮次看巩固进步，再结合错次+反应+自评。</p></div>';
     }
     // 2) 26 天热力格（替代逐天进度条，避免重复堆叠；打卡日卡进度条保留）。
     // 颜色深浅=掌握率（已标掌握/当天总词，与原逐天条同口径），错题≥3 标红点。
@@ -4079,7 +4168,7 @@
         (x.stubborn ? " · 错" + x.stubborn : "") + '</span></button>').join("");
       return '<div class="learn-section learn-glass"><div class="learn-section-title">26 天掌握情况</div>' +
         '<div class="learn-heat-grid">' + cells + '</div>' +
-        '<p class="learn-note">' + d.sentence + '</p></div>';
+        '<p class="learn-note">' + d.sentence + '</p>' + learnEvalHtml(evalHeat(d)) + '</div>';
     }
     // 3) 未来 7 天到期回看：已掌握（不在错题本）按 1/2/5/7 天间隔算到期日，
     // 已超期归今天；无答对记录的按今天到期（与今日建议复习同口径）。
@@ -4138,7 +4227,7 @@
       return '<div class="learn-section learn-glass"><div class="learn-section-title">未来 7 天到期回看</div>' +
         '<div class="learn-due-grid">' + cols + '</div>' +
         '<p class="learn-note">' + d.sentence +
-        '间隔口径：错≥6次或猜对≥3次隔 1 天、错≥3次或自评弱（已掌握但不稳）隔 2 天、错过隔 5 天、没错过隔 7 天——越不稳的已掌握词回看越勤。</p></div>';
+        '</p>' + learnEvalHtml(evalDue(d)) + '<p class="learn-note">间隔口径：错≥6次或猜对≥3次隔 1 天、错≥3次或自评弱（已掌握但不稳）隔 2 天、错过隔 5 天、没错过隔 7 天——越不稳的已掌握词回看越勤。</p></div>';
     }
     // 4) 本周 vs 上周：最近 7 天 vs 再往前 7 天（滚动周，不用等周一）。
     // 掌握新增看每日快照差；正确率/反应只算当天第一轮、按题数/答对数加权。
@@ -4226,7 +4315,7 @@
             d.lastWeek.accuracy === null ? "—" : d.lastWeek.accuracy + "%", deltaChip(accDelta, " 点", false)) +
           card("答对平均反应", d.thisWeek.avgReaction === null ? "—" : d.thisWeek.avgReaction + " 秒",
             d.lastWeek.avgReaction === null ? "—" : d.lastWeek.avgReaction + " 秒", deltaChip(reactDelta, " 秒", true)) +
-        '</div><p class="learn-note">' + d.sentence + '</p></div>';
+        '</div><p class="learn-note">' + d.sentence + '</p>' + learnEvalHtml(evalWeek(d)) + '</div>';
     }
     // 5) 顽固词榜 Top10：错题本主栏错次最高（直接移除的不算），可一键专练。
     function computeStubbornTop(limit) {
@@ -4268,7 +4357,7 @@
         '<p class="learn-note">' + d.sentence + '</p></div>' +
         (d.list.length ? '<button class="learn-primary-btn" onclick="startStubbornTopQuiz()">专练这 ' +
           d.list.length + ' 词</button>' : "") +
-        '</div>' + rows + '</div>';
+        '</div>' + rows + learnEvalHtml(evalStubborn(d)) + '</div>';
     }
     // 6) 已掌握但不稳（v2.44，泰英口径）：标了已掌握但累计错 ≥3 次、
     // 反反复复的词。当天练到最后一遍全部过关才停、最后一轮必然 100%，
@@ -4334,7 +4423,7 @@
         (d.total > shown.length
           ? '<p class="learn-note">清单先列最不稳的 ' + shown.length + ' 个，专练也先测这批；其余 ' +
             (d.total - shown.length) + ' 个到期后今日建议会优先推。</p>' : "") +
-        '</div>';
+        learnEvalHtml(evalUnstable(d)) + '</div>';
     }
     // ---- 逐题日志深挖：真保留率 / 错题攻克与回流 / 每词反应慢榜 ----
     // 日志从 v2.42 开始记，之前的答题不在里面——样本不足时明说，不装准。
@@ -4446,20 +4535,22 @@
         '<span class="learn-wrong-badge">平均 ' + x.avg + ' 秒</span></div>').join("");
       return '<div class="learn-section learn-glass"><div class="learn-section-title">真保留率</div>' +
         '<div class="learn-week-grid">' + bucketCards + '</div>' +
-        '<p class="learn-note">' + retentionSentence + '只算当天第一轮，巩固轮不算。</p></div>' +
+        '<p class="learn-note">' + retentionSentence + '保留率用第一轮算隔天还记得多少；巩固轮的进步在走势和反应里同样评价，不丢弃。</p>' +
+        learnEvalHtml(evalAnswerLog(d).retention) + '</div>' +
         '<div class="learn-section learn-glass"><div class="learn-section-title">错题攻克与回流</div>' +
         '<div class="learn-stat-grid">' +
           '<div class="learn-stat-card"><div class="learn-stat-num rose">' + d.everWrong + '</div><div class="learn-mode-name">日志里错过的词</div></div>' +
           '<div class="learn-stat-card"><div class="learn-stat-num">' + (d.conquerRate === null ? "—" : d.conquerRate + "%") + '</div><div class="learn-mode-name">后来攻克率</div></div>' +
           '<div class="learn-stat-card"><div class="learn-stat-num amber">' + (d.relapseRate === null ? "—" : d.relapseRate + "%") + '</div><div class="learn-mode-name">攻克后回流率</div></div>' +
-        '</div><p class="learn-note">' + conquerSentence + '</p></div>' +
+        '</div><p class="learn-note">' + conquerSentence + '</p>' +
+        learnEvalHtml(evalAnswerLog(d).conquer) + '</div>' +
         '<div class="learn-section learn-glass"><div class="learn-section-title">每词反应慢榜</div>' +
         (d.slow.length ? slowRows +
           '<p class="learn-note">按答对平均反应从慢到快' +
           (d.slowMinCount === 1 ? "；样本还少，答对 1 次的也列了，仅供参考" : "（至少答对 2 次才上榜）") +
           '。这些词多读几轮，把反应提上来。</p>'
           : '<p class="learn-note">还没有答对记录，测一轮后这里会列出答对但反应最慢的词。</p>') +
-        '</div>';
+        learnEvalHtml(evalAnswerLog(d).slow) + '</div>';
     }
 
     // ---- v2.45 答对自评统计：真会/推出来/猜的（图表为主）----
@@ -4606,6 +4697,7 @@
         (d.wrongRated ? '选错自评单独算：第一轮选错已评 ' + d.wrongRated + ' 题（推出来 ' +
           d.wrong.derived + ' 题判断错、猜的 ' + d.wrong.guess + ' 题蒙错），不进真会率。'
           : '选错也可点推出来/猜的（真会灰掉），选错自评单独算、不进真会率。') + '</p>' +
+        learnEvalHtml(evalSelf(d)) +
         (weakRows ? '<div class="learn-section-title" style="margin-top:16px">推出来 / 猜对多的词</div>' + weakRows : "") +
         '</div>';
     }
@@ -4752,8 +4844,169 @@
         '<span style="margin-left:auto">深蓝先想起 · 浅黄看选项想起 · 浅红看选项也没想起</span></div>' +
         '<p class="learn-note">' + d.sentence + crossNote +
         '口径：选完答案后自评想起方式（不点不记），先想起率/看选项想起率/看选项也没想起率分母只算当天第一轮已评答对、合计100%，未评/未学不拼入；答错评的记原始数据、不进这两个率。英选中想中文意思、中选英想英文单词，同口径。</p>' +
+        learnEvalHtml(evalRecall(d)) +
         (weakRows ? '<div class="learn-section-title" style="margin-top:16px">看选项想起多、从没先想起的词</div>' + weakRows : "") +
         '</div>';
+    }
+
+    // ---- v2.67 评价层（泰英批准）：统计之外给评价+行动建议 ----
+    // 口径：评价基于真实数据阈值、第一轮口径、样本不足明说不下判断、
+    // 不 flattering（不夸大：当天最后一轮100%不算真掌握、推出来/看选项
+    // 想起不算真会）。每块评价一句判断+一句行动。
+    function learnEvalHtml(text) {
+      return '<div class="learn-eval"><strong>评价</strong>' + escapeHtml(text) + '</div>';
+    }
+    function evalLayers(d) {
+      if (!d.learnedTotal) return "还没开始学，暂时评不了掌握程度。行动：先读一天、测一轮，分层条就会动起来。";
+      const by = {}; d.layers.forEach((l) => { by[l.key] = l; });
+      const unstablePct = Math.round((by.unstable.count / d.learnedTotal) * 100);
+      const familiarPct = Math.round((by.familiar.count / d.learnedTotal) * 100);
+      const solidPct = Math.round((d.stableMastered / d.learnedTotal) * 100);
+      if (familiarPct >= 25) return "学过的词里眼熟还没记住占 " + familiarPct + "%，卡在中间的偏多，说明新词推进快过消化。行动：先暂停开新天，把错题本这 " + by.familiar.count + " 个攻下来再往下。";
+      if (unstablePct >= 20) return "已掌握但不稳占学过的 " + unstablePct + "%（" + by.unstable.count + " 个），标掌握的数好看、底子偏虚，隔段时间容易成批再错。行动：到期回看优先测不稳这批，别只追新词进度。";
+      if (solidPct >= 70) return "学过的词里相对稳的（已掌握+牢固）占 " + solidPct + "%，结构健康。行动：保持按天推进，到期回看别落下。";
+      return "学过的词里相对稳的占 " + solidPct + "%、不稳占 " + unstablePct + "%、眼熟占 " + familiarPct + "%，在往稳的方向走但还没到踏实。行动：新词照常推进，同时把不稳和眼熟这两层往右推。";
+    }
+    function evalHeat(d) {
+      const started = d.days.filter((x) => x.mastered > 0 || x.stubborn > 0);
+      if (!started.length) return "26 天都还没开始，评不了哪天扎实。行动：从 Day 1 读一轮测一轮。";
+      const weak = [...started].sort((a, b) => (a.pct - b.pct) || (b.stubborn - a.stubborn))[0];
+      const done = started.filter((x) => x.pct >= 100).length;
+      const redDays = started.filter((x) => x.redDot).length;
+      if (weak.pct < 70) return "已开始的 " + started.length + " 天里 Day " + weak.day + " 掌握率只有 " + weak.pct + "%，是明显短板（没开始的天不算短板）。行动：点 Day " + weak.day + " 格子测一轮，先补它。";
+      if (redDays >= 3) return "有 " + redDays + " 天错题本里积了 3 个以上词，错题在多天分散积压。行动：组合复习时把这几天带上一起测。";
+      return "已开始的 " + started.length + " 天里 " + done + " 天全部标掌握，最弱的 Day " + weak.day + " 也有 " + weak.pct + "%，各天比较均衡。行动：继续按天推进，偶尔回测已满格的天防遗忘。";
+    }
+    function evalDue(d) {
+      if (!d.totalMastered) return "还没有已掌握的词，到期回看暂时评不了。行动：先学完第一天并测一轮。";
+      const today = d.buckets[0].count;
+      if (d.overdue >= 20) return "已超期 " + d.overdue + " 个积压在今天，拖久了这批会成批遗忘。行动：今天先用今日建议测一轮超期的，不用一次清完。";
+      if (today >= 30) return "今天到期 " + today + " 个偏多" + (d.unstableDueToday ? "，其中不稳的 " + d.unstableDueToday + " 个最容易再错" : "") + "。行动：优先测不稳那批，普通到期的可以分到明天。";
+      if (!d.weekTotal) return "未来 7 天没有到期词，复习压力为零。行动：这周专心学新词和攻错题。";
+      return "未来 7 天到期 " + d.weekTotal + " 个，量不大、节奏正常。行动：组合复习时顺带测掉，不用单独安排。";
+    }
+    function evalWeek(d) {
+      const enough = d.thisWeek.rounds >= 2 && d.thisWeek.total >= 20 && d.lastWeek.rounds >= 2 && d.lastWeek.total >= 20;
+      if (!enough) return "样本不足（本周 " + d.thisWeek.rounds + " 个第一轮/" + d.thisWeek.total + " 题，上周 " + d.lastWeek.rounds + " 个/" + d.lastWeek.total + " 题），暂时评不了进步没，不硬下结论。行动：照常学，攒够两周再看。";
+      const accD = d.thisWeek.accuracy - d.lastWeek.accuracy;
+      const reactD = (d.thisWeek.avgReaction !== null && d.lastWeek.avgReaction !== null)
+        ? Math.round((d.thisWeek.avgReaction - d.lastWeek.avgReaction) * 10) / 10 : null;
+      if (accD >= 5 && (reactD === null || reactD <= 0)) return "第一轮正确率高了 " + accD + " 个百分点" + (reactD !== null && reactD <= -0.3 ? "、反应还快了 " + Math.abs(reactD) + " 秒" : "") + "，是真进步不是刷巩固轮刷出来的。行动：保持现在的组合复习节奏。";
+      if (accD <= -5) return "第一轮正确率低了 " + (-accD) + " 个百分点，要分清是这周组合更难、还是旧词在遗忘。行动：把前几天的词组合起来测一轮第一轮验证。";
+      if (reactD !== null && reactD >= 0.5) return "正确率没大变但反应慢了 " + reactD + " 秒，认得出来但变迟钝了。行动：多读几轮闪卡提速，别只测不读。";
+      return "这周和上周基本持平，稳定但没明显突破。行动：试着把组合复习范围扩大一两天，给第一轮加点难度。";
+    }
+    function evalStubborn(d) {
+      if (!d.list.length) return "错题本是空的，没有反复忘的词。行动：继续推进新词，测出新错词再回来攻。";
+      const top = d.list[0];
+      const heavy = d.list.filter((x) => x.wrongCount >= 5).length;
+      if (top.wrongCount >= 8) return top.word.word + " 错了 " + top.wrongCount + " 次，靠测验反复刷已经刷不动它了。行动：点开它的详细卡看短语和派生，单独读几遍再专练。";
+      if (heavy >= 3) return "榜里有 " + heavy + " 个错 5 次以上的词，是成批的硬骨头。行动：先专练这 " + d.list.length + " 词，选对移出后再看下一批。";
+      return "错题本里最顽固的错 " + top.wrongCount + " 次，还在正常攻克范围内。行动：专练一轮，错的隔天再测第一轮看真记住没。";
+    }
+    function evalUnstable(d) {
+      if (!d.total) return "没有已掌握但不稳的词，标掌握的都比较踏实。行动：保持到期回看就行。";
+      if (d.dueNow >= 10) return d.total + " 个不稳词里 " + d.dueNow + " 个已经到期，这批是现在最容易成批再错的。行动：今天先专练最急的 20 词。";
+      if (d.total >= 40) return "不稳词有 " + d.total + " 个偏多，掌握数里水分不小。行动：新词放慢一点，组合复习多带旧天，把不稳压下去。";
+      return "不稳词 " + d.total + " 个、到期 " + d.dueNow + " 个，量可控。行动：到期了今日建议会优先推，跟着测就行。";
+    }
+    function evalAnswerLog(d) {
+      const b7 = d.buckets[2], b3 = d.buckets[1], b1 = d.buckets[0];
+      let retention;
+      const best = b7.total >= 10 ? b7 : b3.total >= 10 ? b3 : b1.total >= 10 ? b1 : null;
+      if (!best) retention = "隔天复测样本不足（每档都不到 10 次），保留率暂时评不了，不装准。行动：组合复习隔天测旧词，样本自然攒起来。";
+      else if (best.pct >= 85) retention = best.name + "真保留率 " + best.pct + "%（" + best.correct + "/" + best.total + " 次），记忆撑得住。行动：复习间隔可以保持，不用加密。";
+      else if (best.pct >= 65) retention = best.name + "真保留率 " + best.pct + "%（" + best.correct + "/" + best.total + " 次），忘掉约三分之一，是正常遗忘速度。行动：到期回看别拖，拖久了这档还会掉。";
+      else retention = best.name + "真保留率只有 " + best.pct + "%（" + best.correct + "/" + best.total + " 次），学完忘得偏快。行动：缩短组合复习间隔，旧词隔 1–2 天就带上测第一轮。";
+      let conquer;
+      if (!d.everWrong) conquer = "日志里还没答错过词，攻克回流评不了。行动：测几轮有了错词再看。";
+      else if (d.everWrong < 10) conquer = "错过的词只有 " + d.everWrong + " 个，样本不足，攻克率仅供参考。行动：先不下判断，攒够 10 个再看。";
+      else if (d.relapseRate !== null && d.relapseRate >= 30) conquer = "攻克率 " + d.conquerRate + "% 不差，但回流率 " + d.relapseRate + "% 偏高——攻克了又忘，说明攻克多半是当天巩固轮刷对的。行动：攻克的词隔天测第一轮确认，别当天刷对就放。";
+      else if (d.conquerRate >= 80) conquer = "攻克率 " + d.conquerRate + "%、回流率 " + (d.relapseRate === null ? "—" : d.relapseRate + "%") + "，错题在真往小里走。行动：保持错后隔天复测的节奏。";
+      else conquer = "攻克率 " + d.conquerRate + "%，还有一批错词没攻下来。行动：顽固词榜专练走起，攻不下的点详细卡单独读。";
+      let slow;
+      if (!d.slow.length) slow = "还没有答对记录，反应慢榜评不了。行动：测一轮后这里会列答对但最慢的词。";
+      else if (d.slow[0].avg >= 6) slow = "最慢的 " + d.slow[0].word.word + " 答对平均 " + d.slow[0].avg + " 秒，认得出但很迟钝，阅读里会拖速度。行动：这批慢词闪卡连读几轮提速。";
+      else slow = "最慢的词答对平均 " + d.slow[0].avg + " 秒，在可接受范围。行动：偶尔扫一眼慢榜，哪个变慢了单独读。";
+      return { retention, conquer, slow };
+    }
+    function evalSelf(d) {
+      if (!d.rated) return "还没有自评记录，答对里多少真会评不了。行动：答完顺手点真会/推出来/猜的，点几次这里就有评价了。";
+      if (d.rated < 20) return "自评样本只有 " + d.rated + " 题，占比仅供参考、不下判断。行动：继续顺手评，攒到 20 题以上再看。";
+      const cover = d.coveragePct !== null && d.coveragePct < 50
+        ? "另外自评覆盖只有 " + d.coveragePct + "%，没评的那半可能更虚，占比要打折看。" : "";
+      if (d.guessPct >= 20) return "猜对占 " + d.guessPct + "% 偏高，正确率明显虚高。行动：猜对多的词优先回看，测验时宁可慢也别蒙。 " + cover;
+      if (d.derivedPct >= 40) return "推出来占 " + d.derivedPct + "%、真会只有 " + d.knowPct + "%，眼熟未熟练是当前主要状态——靠排除和派生能做对，直接认还不稳。行动：多读闪卡把推出来推成真会，组合复习别只测新天。 " + cover;
+      if (d.knowPct >= 70) return "真会占 " + d.knowPct + "%，答对比较踏实。行动：保持自评习惯，真会率掉下来时能早发现。 " + cover;
+      return "真会 " + d.knowPct + "%、推出来 " + d.derivedPct + "%、猜的 " + d.guessPct + "%，混在一起。行动：盯推出来那段，目标是它慢慢变真会。 " + cover;
+    }
+    function evalRecall(d) {
+      if (!d.first.rated) return "还没有想起方式记录，认读依赖评不了。行动：选完答案顺手点先想起/看选项想起。";
+      if (d.first.rated < 20) return "想起方式样本只有 " + d.first.rated + " 题，仅供参考、不下判断。行动：继续顺手评，攒够再看。";
+      if (d.recogPct >= 40) return "看选项想起占 " + d.recogPct + "%、先想起只有 " + d.recallPct + "%，认读依赖偏重——阅读里没有选项，这批词容易卡住。行动：闪卡先遮住中文自己想意思再看，把看选项想起练成先想起。";
+      if (d.missPct >= 15) return "看选项也没想起蒙对占 " + d.missPct + "%，这部分答对不算会。行动：这批词回闪卡重读，别靠蒙。";
+      if (d.recallPct >= 60) return "先想起占 " + d.recallPct + "%，回忆比较踏实，认读依赖低。行动：保持，偶尔看走势别回落。";
+      return "先想起 " + d.recallPct + "%、看选项想起 " + d.recogPct + "%，在中间地带。行动：读闪卡时先自己想 2 秒再看中文，练先想起。";
+    }
+    function evalMastery(m) {
+      if (!m.masteredOnly && !m.stubbornN) return "还没开始记录，掌握程度评不了。行动：背一天、测一轮再来看评价。";
+      const unstablePct = m.masteredOnly ? Math.round((m.unstableMastered / m.masteredOnly) * 100) : 0;
+      if (m.dueMastered >= 30) return "到期回看积了 " + m.dueMastered + " 个，再拖会成批遗忘。行动：今天先测今日建议那组清积压。";
+      if (unstablePct >= 25) return "真掌握 " + m.masteredOnly + " 个里不稳占 " + unstablePct + "%，数字要打折看。行动：优先回看不稳批，新词进度放慢一点。";
+      if (m.stubbornN >= 20) return "错题本积了 " + m.stubbornN + " 个还没记住。行动：先攻错题本再开新天，积压越久越难攻。";
+      return "真掌握 " + m.masteredOnly + " 个、还没记住 " + m.stubbornN + " 个、到期 " + m.dueMastered + " 个，状态可控。行动：按天推进，到期回看跟着今日建议走。";
+    }
+    // 顶部总评：当前阶段 / 最大短板 / 今天最该做一件事
+    function computeOverallEvaluation() {
+      ensureLearningData();
+      const layers = computeProficiencyLayers();
+      const unstable = computeUnstableMastered();
+      const self = computeSelfRatingStats();
+      const recall = computeRecallStats();
+      const logStats = computeAnswerLogStats();
+      const catchup = computeNewWordCatchupWords();
+      const stubbornN = VOCAB_DATA.filter((w) => stubbornSet().has(w.id) && !isStubbornDismissed(w.id)).length;
+      if (!layers.learnedTotal) {
+        return { stage: "还没开始", weakness: "暂无数据，评不了短板",
+          today: "读 Day 1 一轮、测一轮，评价就会出来",
+          text: "还没开始记录，先读一天测一轮。" };
+      }
+      const learnedPct = Math.round((layers.learnedTotal / layers.total) * 100);
+      const stablePct = layers.learnedTotal ? Math.round((layers.stableMastered / layers.learnedTotal) * 100) : 0;
+      const unstablePct = layers.learnedTotal ? Math.round((unstable.total / layers.learnedTotal) * 100) : 0;
+      let stage;
+      if (learnedPct < 25) stage = "起步阶段：学过 " + layers.learnedTotal + "/" + layers.total + " 词（" + learnedPct + "%）";
+      else if (learnedPct < 60) stage = "推进阶段：学过 " + layers.learnedTotal + "/" + layers.total + " 词（" + learnedPct + "%），相对稳的占学过的 " + stablePct + "%";
+      else if (learnedPct < 100) stage = "后半程：学过 " + layers.learnedTotal + "/" + layers.total + " 词（" + learnedPct + "%），相对稳的占学过的 " + stablePct + "%";
+      else stage = "全库已学过一遍：相对稳的占 " + stablePct + "%，剩下是回看防遗忘";
+      // 最大短板：候选打分，只用样本够的指标
+      const cands = [];
+      if (unstablePct >= 15) cands.push({ score: unstablePct, text: "已掌握但不稳 " + unstable.total + " 个（占学过的 " + unstablePct + "%），掌握数偏虚" });
+      if (self.rated >= 20 && self.derivedPct >= 35) cands.push({ score: self.derivedPct, text: "推出来占答对自评 " + self.derivedPct + "%，眼熟未熟练、真会只有 " + self.knowPct + "%" });
+      if (self.rated >= 20 && self.guessPct >= 15) cands.push({ score: self.guessPct + 20, text: "猜对占 " + self.guessPct + "%，正确率虚高" });
+      if (recall.first.rated >= 20 && recall.recogPct >= 35) cands.push({ score: recall.recogPct, text: "看选项想起占 " + recall.recogPct + "%，认读依赖重、阅读没选项容易卡" });
+      if (stubbornN >= 10) cands.push({ score: Math.min(60, stubbornN), text: "错题本积了 " + stubbornN + " 个还没记住" });
+      const keep = logStats.buckets[2].total >= 10 ? logStats.buckets[2]
+        : logStats.buckets[1].total >= 10 ? logStats.buckets[1] : null;
+      if (keep && keep.pct < 65) cands.push({ score: 100 - keep.pct, text: keep.name + "真保留率只有 " + keep.pct + "%，忘得偏快" });
+      if (logStats.everWrong >= 10 && logStats.relapseRate !== null && logStats.relapseRate >= 30)
+        cands.push({ score: logStats.relapseRate, text: "错题回流率 " + logStats.relapseRate + "%，攻克了又忘" });
+      cands.sort((a, b) => b.score - a.score);
+      const weakness = cands.length ? cands[0].text
+        : "暂无明显短板（样本够的指标都没报警；样本不足的指标不硬评）";
+      // 今天最该做一件事：补学 > 不稳到期 > 错题积压 > 今日建议 > 推进新天
+      // （777适配：777无v2.56新增词、NEW_WORD_IDS_V256与777词id零交集，补学分支恒不触发，保留dormant与700同构）
+      let today;
+      if (catchup.words.length) today = "补学新增词 " + catchup.words.length + " 个：先闪卡读一轮，再用这组测一轮";
+      else if (unstable.dueNow >= 5) today = "专练已掌握但不稳里到期的 " + Math.min(20, unstable.dueNow) + " 词，防成批再错";
+      else if (stubbornN >= 10) today = "专练顽固词榜 Top 10，先把错题本压下去";
+      else {
+        const review = computeTodayReviewWords();
+        if (review.length) today = "测今日建议复习 " + review.length + " 词，确认到期词还记不记得";
+        else today = "按计划学下一天新词：先读一轮再测一轮";
+      }
+      return { stage, weakness, today,
+        text: "阶段：" + stage + "。最大短板：" + weakness + "。今天最该做：" + today + "。" };
     }
     // 一句话学习情况（辅助，图表为主）：综合掌握/不稳/错题/第一轮/反应/自评/保留
     function computeOverallVerdict() {
@@ -4784,12 +5037,18 @@
       const keep = logStats.buckets[2].total >= 10 ? logStats.buckets[2]
         : logStats.buckets[1].total >= 10 ? logStats.buckets[1] : null;
       if (keep) s += "；" + keep.name + "真保留率 " + keep.pct + "%";
-      s += "。当天最后一轮 100% 是练到过关，不算真掌握——看下面图表的第一轮、错次、反应和自评。";
+      s += "。以练代学每一轮都算：第一轮看隔天保留、后续轮次看巩固进步，再结合错次、反应和自评一起评价。";
       return s;
     }
     function learnVerdictHtml() {
-      return '<div class="learn-section learn-glass"><div class="learn-section-title">学习情况总览</div>' +
-        '<p class="learn-verdict">' + computeOverallVerdict() + '</p></div>';
+      const ev = computeOverallEvaluation();
+      const card = (name, main) => '<div class="learn-verdict-card"><div class="learn-mode-name">' +
+        name + '</div><div class="learn-verdict-main">' + escapeHtml(main) + '</div></div>';
+      return '<div class="learn-section learn-glass"><div class="learn-section-title">学习情况总评</div>' +
+        '<div class="learn-verdict-grid">' + card("当前阶段", ev.stage) +
+        card("最大短板", ev.weakness) + card("今天最该做一件事", ev.today) + '</div>' +
+        '<p class="learn-verdict">' + computeOverallVerdict() + '</p>' +
+        '<p class="learn-note">评价口径：全部轮次全量纳入——第一轮反映隔天保留、后续轮次反映巩固进步，两者都评价，再结合错次、反应和自评；样本不足的指标不硬评。</p></div>';
     }
     // 数据页总览顺序（图表为主，一句话总览只作辅助）：总览→掌握→分层→
     // 自评图表→周对比→未来到期→热力格→顽固榜→已掌握但不稳→逐题深挖
@@ -4910,12 +5169,10 @@
           };
         });
       // v2.40 D：反应解读总览——最近第一轮 vs 之前第一轮（同组合同模式）
-      const allFirsts = hist.filter((h, i) => summaryMarks[i].isFirst);
-      const sameFirsts = pickReactionFirsts(allFirsts);
-      const reactInsight = reactionInsightFromFirsts(sameFirsts);
+      const reactInsight = reactionInsightAllRounds(hist, summaryMarks);
       const reactionSummary = reactInsight ? {
-        "口径": "只用当天第一轮算趋势（同日同组合同模式），巩固轮不计入；答对但反应慢=眼熟未熟练，反应变快=真在变熟，不要只看正确率",
-        "最近第一轮": {
+        "口径": "同步700词 v2.68 口径修正（泰英）：以练代学全部轮次全量纳入，之前几天数据不丢；第一轮反映隔天保留、后续轮次反映巩固进步，两者都评价，不以第一轮为唯一标准；答对但反应慢=眼熟未熟练，反复练后反应变快=真在变熟",
+        "最近一轮_全部轮次中": {
           "时间": iso(reactInsight.latest.t),
           "模式": reactInsight.latest.mode === "zh" ? "中选英" : "英选中",
           "题库组合": reactInsight.latest.scopeLabel || quizScopeLabelFor(quizHistoryScopes(reactInsight.latest)),
@@ -4925,11 +5182,13 @@
           "每题平均用时秒数_含看反馈": reactInsight.latest.total
             ? Math.round((reactInsight.latest.durationSec / reactInsight.latest.total) * 10) / 10 : null
         },
-        "之前第一轮平均反应秒数": reactInsight.prevAvg,
-        "对比轮数": reactInsight.prevCount,
+        "之前全部轮次平均反应秒数": reactInsight.prevAllAvg,
+        "对比轮数_之前全部轮次": reactInsight.prevAllCount,
+        "总轮数_全量": reactInsight.totalRounds,
+        "其中第一轮轮数": reactInsight.firstCount,
         "反应变化秒数_负数是变快": reactInsight.delta,
         "结论句": reactInsight.sentence
-      } : { "口径": "只用当天第一轮算趋势；暂无第一轮记录", "结论句": "还没有测验第一轮记录，测一轮后这里会给出反应解读。" };
+      } : { "口径": "全部轮次全量纳入；暂无测验记录", "结论句": "还没有测验记录，测一轮后这里会给出反应解读。" };
       // v2.42 新增统计同步进汇总（与数据页同口径现算）
       const layersData = computeProficiencyLayers();
       const heatData = computeDayHeat();
@@ -4953,7 +5212,7 @@
         return { q, nCount, kCount, derivedQ, derivedWithK };
       })();
       return {
-        "说明": "本汇总由原始学习数据自动算出，供直接分析掌握情况；导入时忽略、以原始数据为准重算。时间均为 ISO 8601（UTC）。真掌握指已标掌握且不在错题本。学习方法：每天先读一轮今日单词，再测一轮（答对进已掌握、答错进错题本），经常选之前几天的词库组合复习，练出错误重新再来一轮反复练熟；现在以英选中为主、中选英暂时还不行。解读口径：同一本地日期+同一题库组合+同一模式的第一轮看真掌握，后续同日重练轮是巩固、不等于真掌握，模式正确率与差距只用当天第一轮算；今日建议复习跳过今天已答过的词。错题本里单独点直接移除的词既不算错题也不算已掌握、单列清单，错次保留，以后真答错会回错题本；v2.48 起测验选对直接自动标已掌握（错题选对自动移出错题本、无确认按钮）、选错直接自动进错题本；自动标掌握不等于牢固，已掌握但不稳仍按累计错次/答对自评/此前回忆记录算。反应解读口径：正确率与答对平均反应秒数、整轮用时一起看，答对但反应慢是眼熟未熟练、反应变快是真在变熟，趋势只用当天第一轮算。v2.42 新增：熟练度分层（v2.62 起：学过的四层眼熟还没记住/已掌握但不稳/已掌握/牢固进条进百分比、只算学过的合计100%，还没学单独报不拼入，原正在记空层已删；已掌握但不稳+已掌握+牢固=已标掌握）、26天热力格、未来7天到期回看（3/5/7天间隔）、本周vs上周（最近7天vs再往前7天）、顽固词榜Top10；逐题日志 answerLog 从 v2.42 开始记每道题（短键 w词id/t秒/c对1错0/m模式/s题库组合/r反应秒/f当天第一轮1巩固0/q轮次号，一条约80字节、上限50000条约4MB），真保留率/错题攻克回流/每词反应慢榜由此算，样本不足时字段里会明说。v2.44 泰英口径：她每天练到最后一遍全部过关才停，当天最后一轮必然100%，那是练到过关的结果、不代表真掌握，真掌握看隔天第一轮+累计错次+反应；已标掌握但累计错≥3次的词是「已掌握但不稳」（反反复复、过段时间容易再错），单独统计成层与清单、今日建议优先回看且间隔更短（错≥6次隔1天/错≥3次隔2天/错过隔5天/没错过隔7天），不要把这批当牢固。v2.45 自评三档（测验答完顺手点、不点记未评不默认真会；v2.58 起选错也点、真会灰掉，推出来=判断错/猜的=蒙错，选错自评单独统计不进真会率）：真会=一眼知道意思；推出来=排除法（知道另外三个选项对应的英文）/派生词性推断/有印象想起，算半会、眼熟未熟练；猜的=没印象蒙对。自评记在逐题日志 g 字段（2真会/1推出来/0猜的，无字段=未评）；真会率/推出来率/猜对率分母只用当天第一轮已评答对算、合计100%，未评/未学不拼入，猜对≥2次或推+猜多的已掌握词算「已掌握但不稳」优先回看。原始数据全量保留在本存档顶层（见「原始数据清单」），本汇总只是辅助解读、不要只看汇总丢原始；其他AI分析请以原始数据为准、结合本说明口径。v2.46 聪明随机干扰项：干扰优先形状相近/意思相近/派生同族/同词性/同天相邻天/她错过推猜过的弱词混合（每档限取、不全同类），意思重叠词不做干扰保证唯一答案；逐题日志 d 字段记本题三个干扰类型（S形状相近 M意思相近 D派生同族 P同词性 T同天相邻天 W个人弱词，/分隔），可分析哪类干扰最容易让她错/猜。v2.47 曾有回忆优先开关模式、v2.49 已取消开关与预先盖选项（恢复原选项模糊：悬停/点一下显示选项）；v2.50 改为选完答案后自评一排想起方式（先想起/看选项想起/看选项也没想起，答对答错都可评、不点不记），记逐题日志 h（1先想起=没看选项就想起来了/0看选项想起=认读依赖/2看选项也没想起；v2.47历史h=1选项前想起/0没想起按对错拆，u/v为历史分段用时字段保留）；先想起率/看选项想起率/看选项也没想起率只用当天第一轮已评答对算、合计100%，未评/未学不拼入，覆盖率单独报，14天走势与真会/推出来/猜的交叉、反应与错次综合解读，看选项想起多从没先想起的已掌握词算已掌握但不稳优先回看。v2.60 干扰熟悉度：泰英反馈英选中中文干扰多是认识/有印象的词、常排除另外三个选剩下而新词没掌握，故每档内没练过的释义优先、已掌握熟悉释义最多占1个（兜底补齐除外），d 新增 N没练过/K已掌握熟悉，汇总单列干扰熟悉度_排除法依赖。",
+        "说明": "本汇总由原始学习数据自动算出，供直接分析掌握情况；导入时忽略、以原始数据为准重算。时间均为 ISO 8601（UTC）。真掌握指已标掌握且不在错题本。学习方法：每天先读一轮今日单词，再测一轮（答对进已掌握、答错进错题本），经常选之前几天的词库组合复习，练出错误重新再来一轮反复练熟；现在以英选中为主、中选英暂时还不行。解读口径：以练代学全部轮次全量纳入、之前几天数据不丢：同一本地日期+同一组合+同一模式的第一轮反映隔天保留，后续轮次反映巩固进步，两者都评价、不以第一轮为唯一标准；模式差距为可比性用第一轮算并注明样本；今日建议复习跳过今天已答过的词。错题本里单独点直接移除的词既不算错题也不算已掌握、单列清单，错次保留，以后真答错会回错题本；v2.48 起测验选对直接自动标已掌握（错题选对自动移出错题本、无确认按钮）、选错直接自动进错题本；自动标掌握不等于牢固，已掌握但不稳仍按累计错次/答对自评/此前回忆记录算。反应解读口径：正确率与答对平均反应秒数、整轮用时一起看，答对但反应慢是眼熟未熟练、反应变快是真在变熟，趋势全部轮次全量算、第一轮保留与巩固进步分开呈现。v2.42 新增：熟练度分层（v2.62 起：学过的四层眼熟还没记住/已掌握但不稳/已掌握/牢固进条进百分比、只算学过的合计100%，还没学单独报不拼入，原正在记空层已删；已掌握但不稳+已掌握+牢固=已标掌握）、26天热力格、未来7天到期回看（3/5/7天间隔）、本周vs上周（最近7天vs再往前7天）、顽固词榜Top10；逐题日志 answerLog 从 v2.42 开始记每道题（短键 w词id/t秒/c对1错0/m模式/s题库组合/r反应秒/f当天第一轮1巩固0/q轮次号，一条约80字节、上限50000条约4MB），真保留率/错题攻克回流/每词反应慢榜由此算，样本不足时字段里会明说。v2.44 泰英口径：她每天练到最后一遍全部过关才停，当天最后一轮练到过关说明这一遍练通，隔天第一轮验证保留，再结合累计错次+反应；已标掌握但累计错≥3次的词是「已掌握但不稳」（反反复复、过段时间容易再错），单独统计成层与清单、今日建议优先回看且间隔更短（错≥6次隔1天/错≥3次隔2天/错过隔5天/没错过隔7天），不要把这批当牢固。v2.45 自评三档（测验答完顺手点、不点记未评不默认真会；v2.58 起选错也点、真会灰掉，推出来=判断错/猜的=蒙错，选错自评单独统计不进真会率）：真会=一眼知道意思；推出来=排除法（知道另外三个选项对应的英文）/派生词性推断/有印象想起，算半会、眼熟未熟练；猜的=没印象蒙对。自评记在逐题日志 g 字段（2真会/1推出来/0猜的，无字段=未评）；真会率/推出来率/猜对率分母只用当天第一轮已评答对算、合计100%，未评/未学不拼入，猜对≥2次或推+猜多的已掌握词算「已掌握但不稳」优先回看。原始数据全量保留在本存档顶层（见「原始数据清单」），本汇总只是辅助解读、不要只看汇总丢原始；其他AI分析请以原始数据为准、结合本说明口径。v2.46 聪明随机干扰项：干扰优先形状相近/意思相近/派生同族/同词性/同天相邻天/她错过推猜过的弱词混合（每档限取、不全同类），意思重叠词不做干扰保证唯一答案；逐题日志 d 字段记本题三个干扰类型（S形状相近 M意思相近 D派生同族 P同词性 T同天相邻天 W个人弱词，/分隔），可分析哪类干扰最容易让她错/猜。v2.47 曾有回忆优先开关模式、v2.49 已取消开关与预先盖选项（恢复原选项模糊：悬停/点一下显示选项）；v2.50 改为选完答案后自评一排想起方式（先想起/看选项想起/看选项也没想起，答对答错都可评、不点不记），记逐题日志 h（1先想起=没看选项就想起来了/0看选项想起=认读依赖/2看选项也没想起；v2.47历史h=1选项前想起/0没想起按对错拆，u/v为历史分段用时字段保留）；先想起率/看选项想起率/看选项也没想起率只用当天第一轮已评答对算、合计100%，未评/未学不拼入，覆盖率单独报，14天走势与真会/推出来/猜的交叉、反应与错次综合解读，看选项想起多从没先想起的已掌握词算已掌握但不稳优先回看。v2.60 干扰熟悉度：泰英反馈英选中中文干扰多是认识/有印象的词、常排除另外三个选剩下而新词没掌握，故每档内没练过的释义优先、已掌握熟悉释义最多占1个（兜底补齐除外），d 新增 N没练过/K已掌握熟悉，汇总单列干扰熟悉度_排除法依赖。",
         "生成时间": exportedAt || new Date().toISOString(),
         "总掌握情况": {
           "词库总词数": VOCAB_DATA.length,
@@ -4975,7 +5234,7 @@
           "错题本词数": dayMap[d].stubborn
         })).sort((a, b) => a["天"] - b["天"]),
         "测验模式对比_按题库组合": modeComparison,
-        "反应速度解读_仅当天第一轮": reactionSummary,
+        "反应速度解读_全部轮次": reactionSummary,
         "错题本清单": wrongList,
         "已直接移出错题本清单_未标记掌握": dismissedList,
         "高频错词清单_错3次以上": wrongList.filter((x) => x["累计错次"] >= 3),
@@ -4988,11 +5247,11 @@
           "单词": x.word.word, "词条编号": x.word.id, "所属天": x.word.day,
           "累计错次": x.wrongCount, "推荐理由": x.reason
         })),
-        "最近测验走势": hist.slice(-20).map((h, i) => ({
+        "全部测验走势_全量不截断": hist.map((h, i) => ({
           "时间": iso(h.t),
-          "轮次性质": summaryMarks[hist.length - Math.min(20, hist.length) + i].isFirst
-            ? "当天第一轮_看真掌握"
-            : "巩固轮_同日错后重练_今天第" + summaryMarks[hist.length - Math.min(20, hist.length) + i].roundOfDay + "轮",
+          "轮次性质": summaryMarks[i].isFirst
+            ? "当天第一轮_看隔天保留"
+            : "巩固轮_以练代学加强学习_今天第" + summaryMarks[i].roundOfDay + "轮",
           "模式": h.mode === "zh" ? "中选英" : "英选中",
           "题库组合": h.scopeLabel || quizScopeLabelFor(quizHistoryScopes(h)),
           "题库组合标识": quizHistoryScopes(h),
@@ -5008,21 +5267,21 @@
           "真掌握合计词数": layersData.trueMastered,
           "其中已掌握但不稳词数": layersData.unstable,
           "其中相对稳的已掌握加牢固词数": layersData.stableMastered,
-          "结论句": layersData.sentence
+          "结论句": layersData.sentence, "评价": evalLayers(layersData)
         },
         "26天热力格": {
           "口径": "颜色深浅=掌握率（已标掌握/当天总词），错题本3词以上标红点，点格子测那天",
           "每天": heatData.days.map((d) => ({ "天": d.day, "总词数": d.total, "已掌握词数": d.mastered,
             "掌握率百分比": d.pct, "错题本词数": d.stubborn, "红点_错题3个以上": d.redDot })),
           "最不扎实的一天": heatData.weakestDay,
-          "结论句": heatData.sentence
+          "结论句": heatData.sentence, "评价": evalHeat(heatData)
         },
         "未来7天到期回看": {
           "口径": "已掌握不在错题本的词按错≥6次或猜对≥3次隔1天/错≥3次或自评弱（已掌握但不稳）隔2天/错过隔5天/没错过隔7天算到期日，已超期归今天，无答对记录按今天到期；不稳词优先回看",
           "每天到期词数": dueData.buckets.map((b) => ({ "日期": b.dateKey, "显示": b.label, "到期词数": b.count })),
           "已超期词数_归今天": dueData.overdue,
           "7天之后到期词数": dueData.later,
-          "结论句": dueData.sentence
+          "结论句": dueData.sentence, "评价": evalDue(dueData)
         },
         "本周vs上周对比": {
           "口径": "最近7天vs再往前7天；掌握净增看每日快照差，正确率/反应只算当天第一轮按题数/答对数加权",
@@ -5033,14 +5292,14 @@
             "第一轮题数": weekData.lastWeek.total, "第一轮正确率百分比": weekData.lastWeek.accuracy,
             "答对平均反应秒数": weekData.lastWeek.avgReaction },
           "样本说明": weekData.sampleNote || "样本够对比",
-          "结论句": weekData.sentence
+          "结论句": weekData.sentence, "评价": evalWeek(weekData)
         },
         "顽固词榜Top10": {
           "口径": "错题本主栏按累计错次从高到低（直接移除的不算），同错次看最近答错时间",
           "清单": stubbornTopData.list.map((x) => ({ "单词": x.word.word, "词条编号": x.word.id,
             "所属天": x.word.day, "累计错次": x.wrongCount,
             "最近答错时间": iso(x.lastWrongAt), "最近答对时间": iso(x.lastCorrectAt) })),
-          "结论句": stubbornTopData.sentence
+          "结论句": stubbornTopData.sentence, "评价": evalStubborn(stubbornTopData)
         },
         "已掌握但不稳": {
           "口径": "已标掌握、不在错题本、未直接移除，且累计错≥3次或自评弱（猜对≥2次，或猜过且推出来≥2次，或推+猜≥3次且从没真会过）。泰英每天练到最后一遍全部过关才停，当天最后一轮100%不代表真掌握；这批词反反复复或靠推/猜答对、过段时间容易再错，今日建议优先回看，间隔错≥6次或猜对≥3次1天/错≥3次或自评弱2天",
@@ -5052,7 +5311,7 @@
             "自评猜对次数": x.selfRating.guess,
             "最近答错时间": iso(x.lastWrongAt), "最近答对时间": iso(x.lastCorrectAt),
             "距上次答对天数": x.daysSinceCorrect, "回看间隔天数": x.intervalDays })),
-          "结论句": unstableData.sentence
+          "结论句": unstableData.sentence, "评价": evalUnstable(unstableData)
         },
         "逐题日志深挖": {
           "口径": "answerLog 从 v2.42 开始逐题记录（v2.45 起答对题可带 g 自评、v2.58 起选错也可带 g：2真会仅答对/1推出来/0猜的，无 g=未评），之前的答题不在日志里；真保留率只算当天第一轮、上次答对后隔天还答对的比例",
@@ -5097,7 +5356,7 @@
             "单词": x.word.word, "词条编号": x.word.id, "所属天": x.word.day,
             "自评真会次数": x.know, "自评推出来次数": x.derived, "自评猜对次数": x.guess,
             "是否已算眼熟未熟练优先回看": isSelfRatingWeak(x.word.id) })),
-          "结论句": selfData.sentence
+          "结论句": selfData.sentence, "评价": evalSelf(selfData)
         },
         "想起方式_先想起与看选项想起": {
           "口径": "想起方式答后自评 h（1先想起=没看选项就想起来了/0看选项想起/2看选项也没想起，不点不记；v2.47历史h=1选项前想起/0没想起按对错拆）；先想起率/看选项想起率/看选项也没想起率只算当天第一轮已评答对为分母、最大余数法合计100%，未评/未学不拼入，另报覆盖率；先想起=回忆，看选项想起答对=认读依赖（眼熟未记住，阅读里没选项容易想不起）；答错评的记原始数据不进这两个率；英选中想中文意思、中选英想英文单词同口径",
@@ -5114,9 +5373,28 @@
             "先想起次数": x.before, "看选项想起答对次数": x.afterCorrect,
             "看选项也没想起次数": x.afterWrong,
             "是否已算眼熟未熟练优先回看": isRecallWeak(x.word.id) })),
-          "结论句": recallData.sentence
+          "结论句": recallData.sentence, "评价": evalRecall(recallData)
         },
         "学习情况一句话总览_辅助": computeOverallVerdict(),
+        "学习评价": (() => { const ev = computeOverallEvaluation();
+          const al = evalAnswerLog(logStats);
+          return {
+            "口径": "评价层（同步700词 v2.67 评价层+v2.68 口径修正）：每块统计给评价+行动建议，全部轮次全量纳入（第一轮看隔天保留、后续轮次看巩固进步，两者都评价），样本不足明说不下判断、不夸大（推出来/看选项想起不算真会）；与学习数据页同口径现算，导入忽略",
+            "总评": { "当前阶段": ev.stage, "最大短板": ev.weakness, "今天最该做一件事": ev.today },
+            "各块评价": {
+              "熟练度分层": evalLayers(layersData),
+              "26天掌握情况": evalHeat(heatData),
+              "未来7天到期回看": evalDue(dueData),
+              "本周vs上周": evalWeek(weekData),
+              "顽固词榜": evalStubborn(stubbornTopData),
+              "已掌握但不稳": evalUnstable(unstableData),
+              "真保留率": al.retention,
+              "错题攻克与回流": al.conquer,
+              "每词反应慢榜": al.slow,
+              "答对自评": evalSelf(selfData),
+              "想起方式": evalRecall(recallData)
+            }
+          }; })(),
         "干扰熟悉度_排除法依赖": {
           "口径": "v2.60 起干扰项多混没练过的中文释义、已掌握熟悉释义三个干扰最多占1个，减少靠排除认识的另外三个选剩下；逐题日志 d 记 N没练过/K已掌握熟悉。推出来答对且带熟悉干扰的题多，说明排除法依赖高、目标词本身未必掌握",
           "带干扰记录题数": distractorFamData.q,
@@ -5173,24 +5451,25 @@
       let latestSentence;
       if (!latestMark.isFirst) {
         const todayFirst = sameGroupModeFirsts[sameGroupModeFirsts.length - 1];
-        latestSentence = "这是今天这组词的第 " + latestMark.roundOfDay + " 轮（错后重练的巩固轮），" +
-          "正确率高是刚练过、算巩固不算真掌握（你练到最后一遍过关才停，最后一轮必然100%，那是练到过关的结果）；今天第一轮是 " +
-          (todayFirst ? todayFirst.accuracy + "%" : "—") + "，那个数才说明真掌握多少。";
+        latestSentence = "这是今天这组词的第 " + latestMark.roundOfDay + " 轮（巩固轮），" +
+          "以练代学这一轮同样在加强学习：今天第一轮 " +
+          (todayFirst ? todayFirst.accuracy + "%" : "—") + " 练到这一轮 " + latest.accuracy +
+          "%，第一轮看隔天保留、这一轮看巩固进步，两者都算。";
       } else if (sameGroupModeFirsts.length < 2) {
-        latestSentence = "这是这组词记下的第一个当天第一轮，之后每天的第一轮接起来看，才看得出真掌握在不在涨。";
+        latestSentence = "这是这组词记下的第一个当天第一轮，反映隔天保留；之后反复练的每一轮都会记录下来看巩固进步。";
       } else {
         const prevFirst = sameGroupModeFirsts[sameGroupModeFirsts.length - 2];
         latestSentence = latest.accuracy > prevFirst.accuracy
-          ? "这是今天这组词的第一轮，比上一个第一轮高 " + (latest.accuracy - prevFirst.accuracy) + " 个百分点，真记住的变多了。"
+          ? "这是今天这组词的第一轮，比上一个第一轮高 " + (latest.accuracy - prevFirst.accuracy) + " 个百分点，隔天保留在变好，之前反复练起作用了。"
           : latest.accuracy < prevFirst.accuracy
-            ? "这是今天这组词的第一轮，比上一个第一轮低 " + (prevFirst.accuracy - latest.accuracy) + " 个百分点，可能有些在遗忘，错后重练几轮巩固一下。"
-            : "这是今天这组词的第一轮，和上一个第一轮一样稳。";
+            ? "这是今天这组词的第一轮，比上一个第一轮低 " + (prevFirst.accuracy - latest.accuracy) + " 个百分点，可能有些在遗忘，继续反复练巩固。"
+            : "这是今天这组词的第一轮，和上一个第一轮一样稳，隔天保留没掉。";
       }
       // v2.40 D：最近一轮结论把反应/用时一起说（巩固轮只作参考）
       latestSentence += " 最近一轮答对平均反应 " +
         (latest.avgReactionSec === null || latest.avgReactionSec === undefined ? "—" : latest.avgReactionSec + " 秒") +
         "、整轮 " + formatLearnDuration(latest.durationSec) + "——" + roundReactionVerdict(latest) + "。" +
-        (latestMark.isFirst ? "" : "（巩固轮的反应只作参考，趋势只看当天第一轮。）");
+        (latestMark.isFirst ? "（第一轮反应看隔天保留的熟练度。）" : "（巩固轮反应看反复练后变快多少，同样纳入走势。）");
       // 按题库组合分组：不同组合难度不一样，走势与模式差距只在同组合内比，
       // 不把全部词库和单天/多天组合混在一起平均。默认看最近一轮的组合。
       const groupMap = new Map();
@@ -5271,8 +5550,8 @@
       // 最近 20 轮走势柱状图（左旧右新，蓝=英选中、琥珀=中选英）。
       // v2.38：实心描边柱=当天第一轮（看真掌握），淡色柱=同日错后
       // 重练的巩固轮；走势结论只比第一轮，巩固轮不计入。
-      const recent = groupHist.slice(-20);
-      const recentMarks = groupMarks.slice(-20);
+      const recent = groupHist; // v2.68 全部轮次全量呈现，图表横向滚动，不截断
+      const recentMarks = groupMarks;
       const bars = recent.map((h, i) =>
         '<div class="learn-bar-wrap" title="' + formatLearnDateTime(h.t) + " " +
           (h.mode === "zh" ? "中选英" : "英选中") + " " + h.accuracy + "% · " +
@@ -5283,51 +5562,51 @@
             '" style="height:' + Math.max(4, h.accuracy * 0.72) + 'px"></div>' +
         '</div>').join("");
       const firstRounds = groupHist.filter((_, i) => groupMarks[i].isFirst);
-      let trendSentence = "实心柱是当天第一轮，看真掌握；淡色柱是同日错后重练的巩固轮，正确率高是刚练过。柱子越高正确率越高，左旧右新。";
+      let trendSentence = "全部 " + groupHist.length + " 轮都在图里（可横向滚动）：实心柱是当天第一轮，反映隔天保留；淡色柱是后续巩固轮，反映以练代学的巩固进步，两者都重要。柱子越高正确率越高，左旧右新。";
       if (firstRounds.length >= 4) {
-        const last5 = firstRounds.slice(-5);
-        const before5 = firstRounds.slice(-10, -5);
-        if (before5.length) {
-          const avg = (arr) => Math.round(arr.reduce((a, h) => a + h.accuracy, 0) / arr.length);
-          const d = avg(last5) - avg(before5);
-          trendSentence = "只比当天第一轮：最近几个第一轮平均 " + avg(last5) + "%，" +
-            (d > 0
-              ? "比再往前高 " + d + " 个百分点，真记住的词在变多（巩固轮没算进来）。"
-              : d < 0
-                ? "比再往前低 " + (-d) + " 个百分点，先分清是组合变难，还是有些词在遗忘（巩固轮没算进来）。"
-                : "和之前持平，很稳（巩固轮没算进来）。");
-        }
+        const half = Math.floor(firstRounds.length / 2);
+        const beforeHalf = firstRounds.slice(0, half), lastHalf = firstRounds.slice(half);
+        const avg = (arr) => Math.round(arr.reduce((a, h) => a + h.accuracy, 0) / arr.length);
+        const d = avg(lastHalf) - avg(beforeHalf);
+        trendSentence += "隔天保留看全部 " + firstRounds.length + " 个第一轮：后半段平均 " + avg(lastHalf) + "%，" +
+          (d > 0 ? "比前半段高 " + d + " 个百分点，保留在变好。"
+           : d < 0 ? "比前半段低 " + (-d) + " 个百分点，先分清组合变难还是遗忘。"
+           : "和前半段持平，很稳。");
       } else if (firstRounds.length) {
         trendSentence += "这个组合目前有 " + firstRounds.length +
-          " 个当天第一轮，跨天组合复习的第一轮攒多几天，走势才看得出真掌握在不在涨。";
+          " 个当天第一轮看隔天保留，巩固轮的进步直接看淡色柱往上走没有。";
+      }
+      const consolRounds = groupHist.filter((_, i) => !groupMarks[i].isFirst);
+      if (consolRounds.length) {
+        const cAvg = Math.round(consolRounds.reduce((a, h) => a + h.accuracy, 0) / consolRounds.length);
+        trendSentence += "巩固轮共 " + consolRounds.length + " 轮、平均正确率 " + cAvg +
+          "%，这是反复练加强学习的结果，同样纳入评价。";
       }
       // v2.40 D：反应速度走势——只画当天第一轮（同组合同模式，取最近第一轮
       // 的模式），柱越高反应越慢；结论与之前第一轮比变快/变慢
-      const groupFirsts = groupHist.filter((_, i) => groupMarks[i].isFirst);
-      const sameModeFirsts = pickReactionFirsts(groupFirsts);
-      const latestGroupFirst = sameModeFirsts[sameModeFirsts.length - 1] || null;
-      const reactionInsight = reactionInsightFromFirsts(sameModeFirsts);
-      const reactionRecent = sameModeFirsts.slice(-20);
-      const reactionBars = reactionRecent.map((h) =>
+      const reactionInsight = reactionInsightAllRounds(groupHist, groupMarks);
+      const reactionRecent = groupHist; // 全部轮次，横向滚动
+      const reactionBars = reactionRecent.map((h, i) =>
         '<div class="learn-bar-wrap" title="' + formatLearnDateTime(h.t) + " " +
-          (h.mode === "zh" ? "中选英" : "英选中") + " 正确率 " + h.accuracy + "% · 答对平均反应 " +
+          (h.mode === "zh" ? "中选英" : "英选中") + (groupMarks[i].isFirst ? " 当天第一轮" : " 巩固轮第" + groupMarks[i].roundOfDay + "轮") +
+          " 正确率 " + h.accuracy + "% · 答对平均反应 " +
           (h.avgReactionSec === null || h.avgReactionSec === undefined ? "—" : h.avgReactionSec + " 秒") +
           " · 整轮 " + formatLearnDuration(h.durationSec) + '">' +
           '<div class="learn-bar-label">' +
             (h.avgReactionSec === null || h.avgReactionSec === undefined ? "—" : h.avgReactionSec.toFixed(1)) + '</div>' +
-          '<div class="learn-bar first-round' + (h.mode === "zh" ? " zh" : "") +
+          '<div class="learn-bar ' + (groupMarks[i].isFirst ? "first-round" : "consolidation") + (h.mode === "zh" ? " zh" : "") +
             '" style="height:' + (h.avgReactionSec ? Math.max(4, Math.min(72, h.avgReactionSec * 12)) : 4) + 'px"></div>' +
         '</div>').join("");
       const reactionSectionHtml = '<div class="learn-section"><div class="learn-section-title">「' +
-        escapeHtml(groupLabel) + '」反应速度走势（只看当天第一轮' +
-        (latestGroupFirst ? " · " + (latestGroupFirst.mode === "zh" ? "中选英" : "英选中") : "") + '）</div>' +
+        escapeHtml(groupLabel) + '」反应速度走势（全部 ' + groupHist.length + ' 轮）</div>' +
         (reactionRecent.length
-          ? '<div class="learn-bars">' + reactionBars + '</div>' +
-            '<div class="learn-legend"><span>柱高=答对平均反应秒数，越矮越快</span>' +
-            '<span style="margin-left:auto">左旧 → 右新</span></div>' +
+          ? '<div class="learn-bars-scroll"><div class="learn-bars">' + reactionBars + '</div></div>' +
+            '<div class="learn-legend"><span>柱高=答对平均反应秒数，越矮越快</span><span>实心=第一轮看保留</span><span>淡色=巩固轮看进步</span>' +
+            '<span style="margin-left:auto">左旧 → 右新 · 可横向滚动</span></div>' +
             '<p class="learn-note">' + reactionInsight.sentence +
-            '答对但反应慢是眼熟未熟练，反应变快才是真在变熟，所以别只看正确率。</p>'
-          : '<p class="learn-note">这个组合还没有当天第一轮记录，测一轮后这里会画反应走势。</p>') +
+            '答对但反应慢是眼熟未熟练，反复练后反应变快是真在变熟，所以别只看正确率。</p>' +
+            learnEvalHtml("反应评价：第一轮反应看隔天保留的熟练度，后续轮次反应变快看以练代学的巩固效果，两者都算；全部轮次都在图里，之前几天的数据没有丢。")
+          : '<p class="learn-note">这个组合还没有记录，测一轮后这里会画反应走势。</p>') +
         '</div>';
       const rows = [...recent].reverse().map((h, ri) => {
         const mark = recentMarks[recent.length - 1 - ri];
@@ -5356,16 +5635,17 @@
           '<div class="learn-mode-grid">' + modeCard("英选中（看词选义）", en, "") +
             modeCard("中选英（看义选词）", zh, "zh") + '</div>' +
           '<p class="learn-note">' + gapSentence + '</p></div>' +
-        '<div class="learn-section"><div class="learn-section-title">「' + escapeHtml(groupLabel) + '」最近 ' + recent.length + ' 轮正确率走势</div>' +
-          '<div class="learn-bars">' + bars + '</div>' +
+        '<div class="learn-section"><div class="learn-section-title">「' + escapeHtml(groupLabel) + '」全部 ' + recent.length + ' 轮正确率走势</div>' +
+          '<div class="learn-bars-scroll"><div class="learn-bars">' + bars + '</div></div>' +
           '<div class="learn-legend"><span><span class="learn-dot"></span>英选中</span>' +
           '<span><span class="learn-dot zh"></span>中选英</span>' +
           '<span>实心柱=当天第一轮</span><span>淡色柱=巩固轮</span>' +
-          '<span style="margin-left:auto">左旧 → 右新</span></div>' +
-          '<p class="learn-note">' + trendSentence + '</p></div>' +
+          '<span style="margin-left:auto">左旧 → 右新 · 可横向滚动</span></div>' +
+          '<p class="learn-note">' + trendSentence + '</p>' +
+          learnEvalHtml("走势评价：第一轮柱看隔天保留、巩固轮柱看反复练的进步，全部轮次一起分析，不以第一轮为唯一标准。") + '</div>' +
         reactionSectionHtml + learnSnapshotHtml() +
-        '<div class="learn-section"><div class="learn-section-title">「' + escapeHtml(groupLabel) + '」最近 ' + recent.length + ' 轮明细</div>' +
-          rows + '</div>' + capNote;
+        '<div class="learn-section"><div class="learn-section-title">「' + escapeHtml(groupLabel) + '」全部 ' + recent.length + ' 轮明细</div>' +
+          '<div class="learn-rows-scroll">' + rows + '</div></div>' + capNote;
     }
 
     // =========================================================================
@@ -12223,7 +12503,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "1.4";
+    const WEB_VERSION = "1.5";
     let changelogLoaded = false;
 
     function isInAppShell() {
