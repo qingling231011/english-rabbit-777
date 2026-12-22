@@ -14,8 +14,10 @@ Expansion rules enforced here (see data/words.json "rules"):
   * IDs are stable and sequential by position: R-1, R-2, ...  Existing
     entries are never renumbered, reordered, deleted or reused; new words
     append from the next number (R-778 after the original 777).
-  * Day 1..25 hold exactly 30 words each and Day 26 exactly 27; those
-    published days are frozen.  New words start at Day 27, at most 30
+  * Day 2 and Day 13 hold 31 words, Day 3 and Day 12 hold 29, Day 26
+    holds 27 and every other day holds 30 (v1.7 boundary move only:
+    into joins Day 2 with out, die joins Day 13 with death; the word
+    order itself never changes); those published days are frozen.  New words start at Day 27, at most 30
     words per day, days contiguous and non-decreasing along the list.
   * Entries after "publishedTotal" must sit in days after
     "closedThroughDay" (never add words to an already published day,
@@ -47,7 +49,7 @@ MARKER = "const VOCAB_DATA = "
 
 # Frozen shape of the original published plan.  Days after 26 are the
 # expansion area and are only bounded by MAX_WORDS_PER_NEW_DAY.
-BASELINE_DAY_COUNTS = {**{day: 30 for day in range(1, 26)}, 26: 27}
+BASELINE_DAY_COUNTS = {**{day: 30 for day in range(1, 26)}, 2: 31, 3: 29, 12: 29, 13: 31, 26: 27}
 BASELINE_TOTAL = sum(BASELINE_DAY_COUNTS.values())  # 777
 MAX_WORDS_PER_NEW_DAY = 30
 

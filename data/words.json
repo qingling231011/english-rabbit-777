@@ -5,7 +5,7 @@
   "closedThroughDay": 26,
   "rules": [
     "Stable IDs: existing R-1..R-777 never renumber, reorder, delete or reuse; new words append from R-778 in order.",
-    "Closed days: Day 1..26 are frozen (Day 1..25 = 30 words each, Day 26 = 27 words); never add words to a published day, including a partial last day.",
+    "Closed days: Day 1..26 are frozen (Day 2 and Day 13 = 31 words, Day 3 and Day 12 = 29 words, Day 26 = 27 words, all other days = 30 words; v1.7 moved only the into/die day boundaries so out/into and die/death share a day, word order unchanged); never add words to a published day, including a partial last day.",
     "New words start at Day 27, about 30 words per day, in the order supplied for that expansion batch.",
     "On publishing an expansion, update total, publishedTotal (= total) and closedThroughDay (= max day) in the same change, then run tools/build.py and tools/build.py --check.",
     "Edit this file, not the VOCAB_DATA array in index.html; tools/build.py injects this file into index.html."
@@ -760,7 +760,7 @@
     },
     {
       "id": "R-61",
-      "day": 3,
+      "day": 2,
       "num": "词频 · 61",
       "word": "into",
       "phonetic": "/ˈɪntuː/",
@@ -4590,7 +4590,7 @@
     },
     {
       "id": "R-360",
-      "day": 12,
+      "day": 13,
       "num": "词频 · 360",
       "word": "die",
       "phonetic": "/daɪ/",
