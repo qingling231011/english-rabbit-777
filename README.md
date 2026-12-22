@@ -2,7 +2,7 @@
 
 > 在线使用：**https://qingling231011.github.io/english-rabbit-777/**
 >
-> 当前版本：**网页 v1.5 / 语音资源包 v1.0**（2026-12-22）
+> 当前版本：**网页 v1.6 / 语音资源包 v1.0**（2026-12-22）
 >
 > 26天计划表：**[PLAN.md](PLAN.md)** ｜ 更新日志：**[CHANGELOG.md](CHANGELOG.md)**
 

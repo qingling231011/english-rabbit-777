@@ -2753,7 +2753,7 @@
       "pos": "adj.",
       "meaning": "adj.不同的，有差异的。",
       "phrase": "different from 与……不同",
-      "derivatives": "difference 区别；反义 be the same as 与……一样",
+      "derivatives": "difference n.区别；反义词 same 相同的；be different from 与……不同，对照 be the same as 与……一样",
       "related_words": []
     },
     {
@@ -5701,7 +5701,7 @@
       "pos": "n.",
       "meaning": "n.行动。",
       "phrase": "take action to do sth. 采取行动做某事；take measures to do sth. 采取措施做某事",
-      "derivatives": "同义短语：take measures to do sth. 采取措施做某事",
+      "derivatives": "take action = take measures 采取措施",
       "related_words": []
     },
     {
@@ -5967,7 +5967,7 @@
       "pos": "n.",
       "meaning": "n.事件，大事。",
       "phrase": "sporting event 体育赛事",
-      "derivatives": "in the event of 万一……；eventually adv.最终",
+      "derivatives": "in the event of 万一……；eventually adv.最终（与 event 意思无关，易混区分）",
       "related_words": [
         {
           "word": "even",
@@ -6095,7 +6095,7 @@
       "pos": "n.",
       "meaning": "n.活动。",
       "phrase": "outdoor activities 户外活动",
-      "derivatives": "active adj.积极的；actor n.演员",
+      "derivatives": "active adj.积极的；actively adv.积极地",
       "related_words": []
     },
     {
@@ -9898,7 +9898,7 @@
       "pos": "n.",
       "meaning": "n.理论。",
       "phrase": "in theory 理论上",
-      "derivatives": "theoretical adj.理论的；反义in practice实际上",
+      "derivatives": "theoretical adj.理论的；对照 in theory 理论上 / in practice 实际上",
       "related_words": []
     },
     {
