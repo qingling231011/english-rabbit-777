@@ -1,8 +1,8 @@
 {
   "changelogUrl": "https://raw.githubusercontent.com/qingling231011/english-rabbit-777/main/CHANGELOG.md",
-  "releaseNotes": "v1.7：每天分组微调（泰英确认）——词频顺序严格不变、词条位置与编号一字不动，只挪2条分天边界让强关联词同组：into 并入 Day 2 与 out 同天（Day 2 共31词、Day 3 共29词），die 移入 Day 13 与 death 同天（Day 12 共29词、Day 13 共31词），仍26天777词。进度按词编号存不受影响，旧备份可直接导入。语音资源包仍 v1.0。",
+  "releaseNotes": "v1.8：同步专升本700词 v2.73–v2.76 网页改动——按词库组合每轮自评/想起方式走势图与明细、全部轮次明细移到组合走势组内、干扰项强化（同首字母/形近/词长/义近优先，中选英至少2个同首字母干扰，意思相同不进同一题）、第一轮判定修复（同日同组合同模式只有第一轮深蓝实心、后续淡色巩固轮，历史按逐题日志重判）。777词库/词频序/v1.7分天分组/进度/语音资源包 v1.0 未动，旧备份可直接导入。",
   "webDownloadUrl": "https://raw.githubusercontent.com/qingling231011/english-rabbit-777/main/index.html",
-  "webVersion": "1.7",
+  "webVersion": "1.8",
   "voicePack": {
     "version": "1.0",
     "url": "https://github.com/qingling231011/english-rabbit-777/releases/download/voice-pack-v1/english-rabbit-777-voice-pack-v1.zip",

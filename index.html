@@ -991,6 +991,9 @@
       scrollbar-width:thin; padding-bottom:4px; }
     #tab-data .learn-bars-scroll .learn-bars { min-width:max-content; }
     #tab-data .learn-bars-scroll .learn-bar-wrap { flex:0 0 34px; }
+    /* v2.73 按组合每轮自评/想起方式走势：全部轮次横向滚动 */
+    #tab-data .learn-bars-scroll .learn-round-trend { min-width:max-content; }
+    #tab-data .learn-round-trend .learn-self-col { flex:0 0 20px; }
     #tab-data .learn-rows-scroll { max-height:420px; overflow-y:auto; -webkit-overflow-scrolling:touch; }
     #tab-data .learn-verdict { font-size:15px; line-height:1.7; color:var(--ld-ink); font-weight:650; margin-top:8px; }
     /* v2.67 评价层：每块统计后一句评价+行动，左蓝线浅底与统计说明分开 */
@@ -3082,7 +3085,7 @@
       wordLastAnswer: {},     // 每词最近答对/答错时间戳：{ "A-1": {lastCorrectAt,lastWrongAt} }
       dailySnapshots: [],     // 每天第一次打开的快照：[{date:"2026-12-20",mastered,stubborn}]，上限最近 3650 天（v2.36 放宽，见 DAILY_SNAPSHOT_LIMIT）
       stubbornDismissedAt: {}, // v2.39：错题本直接移除（不标已掌握）的时间戳 { "A-1": 毫秒 }，可选字段旧备份默认空；错次保留，以后真答错自动回错题本并清掉此记录
-      answerLog: [],          // v2.42/v2.45/v2.46/v2.47：轻量逐题日志[{w词id,t秒,c对1错0,m模式,s题库组合,r反应秒,f第一轮1巩固0,q轮次号,g自评2真会1推出来0猜的无=未评（选错只能1推出来/0猜的，真会灰掉）,d干扰类型SMDPTWNK（N未练过/K已掌握熟悉）,h想起方式答后自评1先想起0看选项想起2看选项也没想起无=未评,u/v历史分段用时}]，上限最近 50000 条约 4MB；可选字段旧备份默认空
+      answerLog: [],          // v2.42/v2.45/v2.46/v2.47：轻量逐题日志[{w词id,t秒,c对1错0,m模式,s题库组合,r反应秒,f第一轮1巩固0,q轮次号,g自评2真会1推出来0猜的无=未评（选错只能1推出来/0猜的，真会灰掉）,d干扰类型SMDPTWNKF（N未练过/K已掌握熟悉/F同首字母，v2.75）,h想起方式答后自评1先想起0看选项想起2看选项也没想起无=未评,u/v历史分段用时}]，上限最近 50000 条约 4MB；可选字段旧备份默认空
       studyEventLog: []       // v2.72 学习事件原始日志（泰英：尽可能多统计先记下来）：[{t秒,k事件,w词id,s来源/词库,n组词数,i位置,r遍数,x文本摘要}]，连读开始/每词/暂停/继续/停止/完成/从这里连读、单次点读/三遍/短语都记，上限50000条；可选字段旧备份默认空
     };
 
@@ -3245,7 +3248,7 @@
       };
       // d=v2.46 本题三个干扰项类型（聪明随机，逐个用 / 分隔，字母可叠加）：
       // S形状相近 M意思相近 D派生同族 P同词性 T同天/相邻天 W她错过/推猜过的弱词；无=旧记录
-      if (distractorTags && /^[SMDPTWNK\/]{1,32}$/.test(distractorTags)) entry.d = distractorTags;
+      if (distractorTags && /^[SMDPTWNKF\/]{1,32}$/.test(distractorTags)) entry.d = distractorTags;
       // h 答后回忆自评由 setRecallRating 回填（1/0/2，不点无此字段）；u/v 历史字段保留。
       appState.answerLog.push(entry);
       selfRatingCache = null;
@@ -3437,7 +3440,12 @@
     }
     // 本地日期键（按用户所在时区的日历日，不是 UTC）
     function localDateKey(ts) {
-      const d = new Date(ts || Date.now());
+      // v2.76：时间戳单位归一——秒级时间戳（导入/空间版同步可能带入）
+      // 按毫秒解会落到 1970 年、把同日轮次拆成不同日期误判多个第一轮
+      let ms = Number(ts);
+      if (!Number.isFinite(ms) || ms <= 0) ms = Date.now();
+      else if (ms < 1e11) ms *= 1000;
+      const d = new Date(ms);
       const pad = (n) => String(n).padStart(2, "0");
       return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
     }
@@ -3499,7 +3507,10 @@
     // 多选含 ALL 时实际按全部随机抽 10 题出题，组合归一为 ["ALL"]。
     function normalizeQuizScopes(scopes) {
       const list = (Array.isArray(scopes) ? scopes : [scopes])
-        .map((x) => String(x || "")).filter((x) => /^[A-Za-z0-9_+-]+$/.test(x));
+        // v2.76：组合标识表示归一——["DAY_11+DAY_12"] 与 ["DAY_11","DAY_12"]
+        // 是同一组合，不拆开会被当成两组、第一轮判定各算一个
+        .flatMap((x) => String(x || "").split("+"))
+        .filter((x) => /^[A-Za-z0-9_-]+$/.test(x));
       if (!list.length) return ["ALL"];
       if (list.includes("ALL")) return ["ALL"];
       return [...new Set(list)];
@@ -3544,14 +3555,67 @@
     // 不以第一轮为终点/实际掌握唯一标准。全部轮次全量纳入走势与评价，
     // 图表可滚动看全部，不截断只看最近/第一轮。
     // 返回与 hist 等长的标注数组：{roundOfDay: 当天第几轮, isFirst: 是否第一轮}
+    function quizHistoryTsMs(h) {
+      let ms = Number(h && h.t);
+      if (!Number.isFinite(ms) || ms <= 0) return 0;
+      if (ms < 1e11) ms *= 1000; // 秒级时间戳归一到毫秒
+      return ms;
+    }
     function annotateQuizRounds(hist) {
-      const seen = new Map();
-      return hist.map((h) => {
-        const key = localDateKey(h.t) + "|" + quizHistoryGroupKeyOf(h) + "|" + (h.mode === "zh" ? "zh" : "en");
-        const n = (seen.get(key) || 0) + 1;
-        seen.set(key, n);
-        return { roundOfDay: n, isFirst: n === 1 };
+      // v2.76 修复（泰英截图：Day 11、12 同一天练 3 轮全是深蓝实心柱、
+      // 被标成 3 个当天第一轮）：判定不再只靠轮次汇总的 t 与组合字符串。
+      // ① 时间戳秒/毫秒归一、组合标识拆 + 归一（见 localDateKey /
+      // normalizeQuizScopes）；② 与逐题日志交叉核对——按 roundId 或
+      // 同组合+同模式+题数/答对数顺序匹配日志轮次，用日志实际答题日期
+      // 定当天、日志 f=0（开轮时已判定巩固轮）强制巩固轮。历史数据
+      // 每次呈现都按此重判，不改原始记录；同日同组合同模式只有第一轮
+      // 实心、后续巩固轮淡色。
+      const list = hist || [];
+      const logRounds = new Map();
+      ((typeof appState !== "undefined" && appState.answerLog) || []).forEach((e) => {
+        if (!e || !e.q) return;
+        const g = logRounds.get(e.q) || { q: e.q, mode: e.m === "zh" ? "zh" : "en",
+          scopeKey: String(e.s || "").split("+").filter(Boolean).sort().join("|"),
+          firstT: e.t, lastT: e.t, count: 0, correct: 0, f0: 0, f1: 0 };
+        g.firstT = Math.min(g.firstT, e.t); g.lastT = Math.max(g.lastT, e.t);
+        g.count++; if (e.c === 1) g.correct++;
+        if (e.f === 0) g.f0++; else if (e.f === 1) g.f1++;
+        logRounds.set(e.q, g);
       });
+      const logList = [...logRounds.values()].sort((a, b) => a.firstT - b.firstT);
+      const usedLog = new Set();
+      const order = list.map((h, i) => i).sort((a, b) => quizHistoryTsMs(list[a]) - quizHistoryTsMs(list[b]));
+      const effective = new Array(list.length);
+      order.forEach((i) => {
+        const h = list[i];
+        const mode = h.mode === "zh" ? "zh" : "en";
+        const scopeKey = quizHistoryGroupKeyOf(h);
+        let g = null;
+        if (h.roundId && logRounds.has(h.roundId) && !usedLog.has(h.roundId)) g = logRounds.get(h.roundId);
+        if (!g) {
+          const finishSec = Math.floor(quizHistoryTsMs(h) / 1000);
+          const exact = logList.filter((c) => !usedLog.has(c.q) && c.mode === mode &&
+            c.scopeKey === scopeKey && c.count === h.total && c.correct === h.correct);
+          g = exact.find((c) => c.lastT <= finishSec + 300) || exact[0] || null;
+        }
+        if (g) usedLog.add(g.q);
+        effective[i] = { ts: g ? g.firstT * 1000 : quizHistoryTsMs(h),
+          forceConsolidation: !!(g && g.f0 > 0 && g.f1 === 0) };
+      });
+      const seen = new Map();
+      const marks = new Array(list.length);
+      list.map((h, i) => i)
+        .sort((a, b) => effective[a].ts - effective[b].ts)
+        .forEach((i) => {
+          const h = list[i];
+          const key = localDateKey(effective[i].ts) + "|" + quizHistoryGroupKeyOf(h) +
+            "|" + (h.mode === "zh" ? "zh" : "en");
+          let n = (seen.get(key) || 0) + 1;
+          if (effective[i].forceConsolidation && n === 1) n = 2;
+          seen.set(key, n);
+          marks[i] = { roundOfDay: n, isFirst: n === 1 };
+        });
+      return marks;
     }
 
     // v2.40 D（泰英补充）：反应时间一起解读——只看正确率会高估掌握：
@@ -3679,6 +3743,7 @@
         correct: quizState.score,
         accuracy: Math.round((quizState.score / total) * 100),
         avgReactionSec: avg,
+        roundId: quizState.logRoundId || null, // v2.73 与逐题日志 q 对齐，旧记录无此字段靠时间/组合/模式匹配
         durationSec: Math.round(Math.max(0, (now - startedAt) / 1000) * 10) / 10
       });
       appState.quizHistory.sort((a, b) => a.t - b.t);
@@ -5316,7 +5381,7 @@
         return { q, nCount, kCount, derivedQ, derivedWithK };
       })();
       return {
-        "说明": "本汇总由原始学习数据自动算出，供直接分析掌握情况；导入时忽略、以原始数据为准重算。时间均为 ISO 8601（UTC）。真掌握指已标掌握且不在错题本。学习方法：每天先读一轮今日单词，再测一轮（答对进已掌握、答错进错题本），经常选之前几天的词库组合复习，练出错误重新再来一轮反复练熟；现在以英选中为主、中选英暂时还不行。解读口径：以练代学全部轮次全量纳入、之前几天数据不丢：同一本地日期+同一组合+同一模式的第一轮反映隔天保留，后续轮次反映巩固进步，两者都评价、不以第一轮为唯一标准；模式差距为可比性用第一轮算并注明样本；今日建议复习跳过今天已答过的词。错题本里单独点直接移除的词既不算错题也不算已掌握、单列清单，错次保留，以后真答错会回错题本；v2.48 起测验选对直接自动标已掌握（错题选对自动移出错题本、无确认按钮）、选错直接自动进错题本；自动标掌握不等于牢固，已掌握但不稳仍按累计错次/答对自评/此前回忆记录算。反应解读口径：正确率与答对平均反应秒数、整轮用时一起看，答对但反应慢是眼熟未熟练、反应变快是真在变熟，趋势全部轮次全量算、第一轮保留与巩固进步分开呈现。v2.42 新增：熟练度分层（v2.62 起：学过的四层眼熟还没记住/已掌握但不稳/已掌握/牢固进条进百分比、只算学过的合计100%，还没学单独报不拼入，原正在记空层已删；已掌握但不稳+已掌握+牢固=已标掌握）、26天热力格、未来7天到期回看（3/5/7天间隔）、本周vs上周（最近7天vs再往前7天）、顽固词榜Top10；逐题日志 answerLog 从 v2.42 开始记每道题（短键 w词id/t秒/c对1错0/m模式/s题库组合/r反应秒/f当天第一轮1巩固0/q轮次号，一条约80字节、上限50000条约4MB），真保留率/错题攻克回流/每词反应慢榜由此算，样本不足时字段里会明说。v2.44 泰英口径：她每天练到最后一遍全部过关才停，当天最后一轮练到过关说明这一遍练通，隔天第一轮验证保留，再结合累计错次+反应；已标掌握但累计错≥3次的词是「已掌握但不稳」（反反复复、过段时间容易再错），单独统计成层与清单、今日建议优先回看且间隔更短（错≥6次隔1天/错≥3次隔2天/错过隔5天/没错过隔7天），不要把这批当牢固。v2.45 自评三档（测验答完顺手点、不点记未评不默认真会；v2.58 起选错也点、真会灰掉，推出来=判断错/猜的=蒙错，选错自评单独统计不进真会率）：真会=一眼知道意思；推出来=排除法（知道另外三个选项对应的英文）/派生词性推断/有印象想起，算半会、眼熟未熟练；猜的=没印象蒙对。自评记在逐题日志 g 字段（2真会/1推出来/0猜的，无字段=未评）；真会率/推出来率/猜对率分母只用当天第一轮已评答对算、合计100%，未评/未学不拼入，猜对≥2次或推+猜多的已掌握词算「已掌握但不稳」优先回看。原始数据全量保留在本存档顶层（见「原始数据清单」），本汇总只是辅助解读、不要只看汇总丢原始；其他AI分析请以原始数据为准、结合本说明口径。v2.46 聪明随机干扰项：干扰优先形状相近/意思相近/派生同族/同词性/同天相邻天/她错过推猜过的弱词混合（每档限取、不全同类），意思重叠词不做干扰保证唯一答案；逐题日志 d 字段记本题三个干扰类型（S形状相近 M意思相近 D派生同族 P同词性 T同天相邻天 W个人弱词，/分隔），可分析哪类干扰最容易让她错/猜。v2.47 曾有回忆优先开关模式、v2.49 已取消开关与预先盖选项（恢复原选项模糊：悬停/点一下显示选项）；v2.50 改为选完答案后自评一排想起方式（先想起/看选项想起/看选项也没想起，答对答错都可评、不点不记），记逐题日志 h（1先想起=没看选项就想起来了/0看选项想起=认读依赖/2看选项也没想起；v2.47历史h=1选项前想起/0没想起按对错拆，u/v为历史分段用时字段保留）；先想起率/看选项想起率/看选项也没想起率只用当天第一轮已评答对算、合计100%，未评/未学不拼入，覆盖率单独报，14天走势与真会/推出来/猜的交叉、反应与错次综合解读，看选项想起多从没先想起的已掌握词算已掌握但不稳优先回看。v2.60 干扰熟悉度：泰英反馈英选中中文干扰多是认识/有印象的词、常排除另外三个选剩下而新词没掌握，故每档内没练过的释义优先、已掌握熟悉释义最多占1个（兜底补齐除外），d 新增 N没练过/K已掌握熟悉，汇总单列干扰熟悉度_排除法依赖。",
+        "说明": "本汇总由原始学习数据自动算出，供直接分析掌握情况；导入时忽略、以原始数据为准重算。时间均为 ISO 8601（UTC）。真掌握指已标掌握且不在错题本。学习方法：每天先读一轮今日单词，再测一轮（答对进已掌握、答错进错题本），经常选之前几天的词库组合复习，练出错误重新再来一轮反复练熟；现在以英选中为主、中选英暂时还不行。解读口径：以练代学全部轮次全量纳入、之前几天数据不丢：同一本地日期+同一组合+同一模式的第一轮反映隔天保留，后续轮次反映巩固进步，两者都评价、不以第一轮为唯一标准；模式差距为可比性用第一轮算并注明样本；今日建议复习跳过今天已答过的词。错题本里单独点直接移除的词既不算错题也不算已掌握、单列清单，错次保留，以后真答错会回错题本；v2.48 起测验选对直接自动标已掌握（错题选对自动移出错题本、无确认按钮）、选错直接自动进错题本；自动标掌握不等于牢固，已掌握但不稳仍按累计错次/答对自评/此前回忆记录算。反应解读口径：正确率与答对平均反应秒数、整轮用时一起看，答对但反应慢是眼熟未熟练、反应变快是真在变熟，趋势全部轮次全量算、第一轮保留与巩固进步分开呈现。v2.42 新增：熟练度分层（v2.62 起：学过的四层眼熟还没记住/已掌握但不稳/已掌握/牢固进条进百分比、只算学过的合计100%，还没学单独报不拼入，原正在记空层已删；已掌握但不稳+已掌握+牢固=已标掌握）、26天热力格、未来7天到期回看（3/5/7天间隔）、本周vs上周（最近7天vs再往前7天）、顽固词榜Top10；逐题日志 answerLog 从 v2.42 开始记每道题（短键 w词id/t秒/c对1错0/m模式/s题库组合/r反应秒/f当天第一轮1巩固0/q轮次号，一条约80字节、上限50000条约4MB），真保留率/错题攻克回流/每词反应慢榜由此算，样本不足时字段里会明说。v2.44 泰英口径：她每天练到最后一遍全部过关才停，当天最后一轮练到过关说明这一遍练通，隔天第一轮验证保留，再结合累计错次+反应；已标掌握但累计错≥3次的词是「已掌握但不稳」（反反复复、过段时间容易再错），单独统计成层与清单、今日建议优先回看且间隔更短（错≥6次隔1天/错≥3次隔2天/错过隔5天/没错过隔7天），不要把这批当牢固。v2.45 自评三档（测验答完顺手点、不点记未评不默认真会；v2.58 起选错也点、真会灰掉，推出来=判断错/猜的=蒙错，选错自评单独统计不进真会率）：真会=一眼知道意思；推出来=排除法（知道另外三个选项对应的英文）/派生词性推断/有印象想起，算半会、眼熟未熟练；猜的=没印象蒙对。自评记在逐题日志 g 字段（2真会/1推出来/0猜的，无字段=未评）；真会率/推出来率/猜对率分母只用当天第一轮已评答对算、合计100%，未评/未学不拼入，猜对≥2次或推+猜多的已掌握词算「已掌握但不稳」优先回看。原始数据全量保留在本存档顶层（见「原始数据清单」），本汇总只是辅助解读、不要只看汇总丢原始；其他AI分析请以原始数据为准、结合本说明口径。v2.46 聪明随机干扰项：干扰优先形状相近/意思相近/派生同族/同词性/同天相邻天/她错过推猜过的弱词混合（每档限取、不全同类），意思重叠词不做干扰保证唯一答案；逐题日志 d 字段记本题三个干扰类型（S形状相近 M意思相近 D派生同族 P同词性 T同天相邻天 W个人弱词，/分隔），可分析哪类干扰最容易让她错/猜。v2.47 曾有回忆优先开关模式、v2.49 已取消开关与预先盖选项（恢复原选项模糊：悬停/点一下显示选项）；v2.50 改为选完答案后自评一排想起方式（先想起/看选项想起/看选项也没想起，答对答错都可评、不点不记），记逐题日志 h（1先想起=没看选项就想起来了/0看选项想起=认读依赖/2看选项也没想起；v2.47历史h=1选项前想起/0没想起按对错拆，u/v为历史分段用时字段保留）；先想起率/看选项想起率/看选项也没想起率只用当天第一轮已评答对算、合计100%，未评/未学不拼入，覆盖率单独报，14天走势与真会/推出来/猜的交叉、反应与错次综合解读，看选项想起多从没先想起的已掌握词算已掌握但不稳优先回看。v2.60 干扰熟悉度：泰英反馈英选中中文干扰多是认识/有印象的词、常排除另外三个选剩下而新词没掌握，故每档内没练过的释义优先、已掌握熟悉释义最多占1个（兜底补齐除外），d 新增 N没练过/K已掌握熟悉，汇总单列干扰熟悉度_排除法依赖。v2.75 干扰强化（泰英：选项尽量有干扰有难度，同首字母词多的天中选英只有一个同首字母选项一眼能排除）：档内按混淆度评分排序（同首字母/强形近/共同前缀/词长相近/同词性/意思相近/同族叠加，熟悉度小额扣分），中选英加同首字母优先档与补齐档（候选足够时至少 2 个同首字母干扰）、形近档提前到相邻天泛选之前，英选中同族档提前并加同首字母档；意思完全相同/高度重叠仍绝不进同一题（不纯蒙）、唯一答案、没练过优先与已掌握熟悉最多占 1 个保留，d 新增 F=同首字母干扰。v2.73 按词库组合每一轮走势新增本轮自评与本轮想起方式（真会/推出来/猜的、先想起/看选项想起/看选项也没想起）：百分比只算该轮已评答对、最大余数法合计100%，未评不拼入、覆盖率单列，已评不足5题或无逐题记录明说样本不足；选错自评单独算不进答对占比；全部轮次含巩固轮都统计，第一轮看保留、巩固轮看进步。",
         "生成时间": exportedAt || new Date().toISOString(),
         "总掌握情况": {
           "词库总词数": VOCAB_DATA.length,
@@ -5351,7 +5416,7 @@
           "单词": x.word.word, "词条编号": x.word.id, "所属天": x.word.day,
           "累计错次": x.wrongCount, "推荐理由": x.reason
         })),
-        "全部测验走势_全量不截断": hist.map((h, i) => ({
+        "全部测验走势_全量不截断": hist.map((h, i) => { const rst = computeRoundRatingStats(hist)[i]; return {
           "时间": iso(h.t),
           "轮次性质": summaryMarks[i].isFirst
             ? "当天第一轮_看隔天保留"
@@ -5361,10 +5426,31 @@
           "题库组合标识": quizHistoryScopes(h),
           "题数": h.total, "答对数": h.correct, "正确率百分比": h.accuracy,
           "答对平均反应秒数": h.avgReactionSec, "整轮用时秒数": h.durationSec,
-          "反应解读": roundReactionVerdict(h)
-        })),
+          "反应解读": roundReactionVerdict(h),
+          "本轮自评_只算已评答对合计100": rst && rst.ratedCorrect ? {
+            "已评答对题数": rst.ratedCorrect, "答对题数_逐题日志": rst.logCorrect,
+            "覆盖率百分比": rst.selfCoveragePct,
+            "真会题数": rst.know, "真会百分比": rst.knowPct,
+            "推出来题数": rst.derived, "推出来百分比": rst.derivedPct,
+            "猜的题数": rst.guess, "猜的百分比": rst.guessPct,
+            "样本说明": rst.ratedCorrect < 5 ? "已评不足5题，样本少仅供参考" : "样本够"
+          } : { "样本说明": rst ? "这一轮答对题都没评自评，样本不足" : "这一轮没有逐题记录，样本不足" },
+          "本轮想起方式_只算已评答对合计100": rst && rst.ratedRecallCorrect ? {
+            "已评答对题数": rst.ratedRecallCorrect, "答对题数_逐题日志": rst.logCorrect,
+            "覆盖率百分比": rst.recallCoveragePct,
+            "先想起题数": rst.before, "先想起百分比": rst.beforePct,
+            "看选项想起题数": rst.after, "看选项想起百分比": rst.afterPct,
+            "看选项也没想起题数": rst.miss, "看选项也没想起百分比": rst.missPct,
+            "样本说明": rst.ratedRecallCorrect < 5 ? "已评不足5题，样本少仅供参考" : "样本够"
+          } : { "样本说明": rst ? "这一轮答对题都没评想起方式，样本不足" : "这一轮没有逐题记录，样本不足" },
+          "本轮选错自评_单独算不进答对占比": rst && rst.ratedWrong ? {
+            "已评选错题数": rst.ratedWrong, "推出来判断错题数": rst.wrongDerived,
+            "推出来百分比": rst.wrongDerivedPct, "猜的蒙错题数": rst.wrongGuess,
+            "猜的百分比": rst.wrongGuessPct
+          } : { "样本说明": "这一轮没有选错自评记录" }
+        }; }),
         "熟练度分层": {
-          "口径": "v2.62 起学过的分四层进条进百分比、百分比只算学过的合计100%，还没学单独报不拼入（原正在记空层已删，选对自动标已掌握使它恒为0）：眼熟还没记住=在错题本里最近还是答错或练过还没攻克；已掌握但不稳=标了掌握但累计错≥3次反反复复，或答对自评多是推出来/猜的（猜对≥2次，或猜过且推出来≥2次，或推+猜≥3次且从没真会过）或靠选项才想起多，隔段时间容易再错（不算牢固）；已掌握=错1–2次后攻克或手动标记；牢固=一次就答对且已掌握。还没学含直接移除暂不学的词。已掌握但不稳+已掌握+牢固=已标掌握不在错题本；四层+还没学=881",
+          "口径": "v2.62 起学过的分四层进条进百分比、百分比只算学过的合计100%，还没学单独报不拼入（原正在记空层已删，选对自动标已掌握使它恒为0）：眼熟还没记住=在错题本里最近还是答错或练过还没攻克；已掌握但不稳=标了掌握但累计错≥3次反反复复，或答对自评多是推出来/猜的（猜对≥2次，或猜过且推出来≥2次，或推+猜≥3次且从没真会过）或靠选项才想起多，隔段时间容易再错（不算牢固）；已掌握=错1–2次后攻克或手动标记；牢固=一次就答对且已掌握。还没学含直接移除暂不学的词。已掌握但不稳+已掌握+牢固=已标掌握不在错题本；四层+还没学=777",
           "学过的词数_百分比的分母": layersData.learnedTotal,
           "还没学词数_不进条不进百分比": layersData.unlearned,
           "各层_占比只算学过的": layersData.layers.map((l) => ({ "层": l.name, "词数": l.count, "占学过的百分比": l.pct })),
@@ -5500,7 +5586,7 @@
             }
           }; })(),
         "干扰熟悉度_排除法依赖": {
-          "口径": "v2.60 起干扰项多混没练过的中文释义、已掌握熟悉释义三个干扰最多占1个，减少靠排除认识的另外三个选剩下；逐题日志 d 记 N没练过/K已掌握熟悉。推出来答对且带熟悉干扰的题多，说明排除法依赖高、目标词本身未必掌握",
+          "口径": "v2.60 起干扰项多混没练过的中文释义、已掌握熟悉释义三个干扰最多占1个，减少靠排除认识的另外三个选剩下；v2.75 起档内按混淆度评分（同首字母/形近/词长/同词性/义近/同族）排序、中选英同首字母优先至少2个（候选足够时），意思完全相同/高度重叠不进同一题；逐题日志 d 记 N没练过/K已掌握熟悉/F同首字母。推出来答对且带熟悉干扰的题多，说明排除法依赖高、目标词本身未必掌握",
           "带干扰记录题数": distractorFamData.q,
           "没练过干扰个数": distractorFamData.nCount,
           "已掌握熟悉干扰个数": distractorFamData.kCount,
@@ -5550,7 +5636,7 @@
             "studyEventLog 学习事件原始日志全量（连读/点读）"],
           "逐题日志条数": appState.answerLog.length,
           "逐题日志上限条数": ANSWER_LOG_LIMIT,
-          "逐题日志字段": "w词id/t答题时间秒/c对1错0/m模式en英选中zh中选英/s题库组合用+连/r反应秒/f当天第一轮1巩固0/q轮次号/g自评2真会仅答对1推出来0猜的（无g=未评；v2.58起选错也可有g=1推出来判断错/0猜的蒙错，真会灰掉）/d干扰类型SMDPTWNK（N未练过/K已掌握熟悉）/h想起方式答后自评1先想起0看选项想起2看选项也没想起（无h=未评；v2.47历史h=1选项前想起/0没想起）、u/v历史分段用时秒",
+          "逐题日志字段": "w词id/t答题时间秒/c对1错0/m模式en英选中zh中选英/s题库组合用+连/r反应秒/f当天第一轮1巩固0/q轮次号/g自评2真会仅答对1推出来0猜的（无g=未评；v2.58起选错也可有g=1推出来判断错/0猜的蒙错，真会灰掉）/d干扰类型SMDPTWNKF（N未练过/K已掌握熟悉/F同首字母，v2.75）/h想起方式答后自评1先想起0看选项想起2看选项也没想起（无h=未评；v2.47历史h=1选项前想起/0没想起）、u/v历史分段用时秒",
           "学习事件条数": (appState.studyEventLog || []).length,
           "学习事件上限条数": STUDY_EVENT_LIMIT,
           "学习事件字段": "t时间秒/k事件(batch_start开读 batch_from从中间词连读 batch_word连读到该词 batch_pause暂停 batch_resume继续 batch_stop停止 batch_complete读完 speak单次点读三遍短语)/w词id/s来源或点读类型/n组词数/i位置/r遍数或语速/d所属天/x点读文本摘要",
@@ -5563,6 +5649,109 @@
           .sort((a, b) => String(a.date).localeCompare(String(b.date)))
           .map((s) => ({ "日期": s.date, "已掌握词数": s.mastered, "错题本词数": s.stubborn }))
       };
+    }
+
+    // v2.73 按词库组合每一轮的自评/想起方式统计（泰英要求：组合分析
+    // 已有正确率/反应，每一轮再加真会/推出来/猜的与先想起/看选项
+    // 想起/看选项也没想起）。口径与既有自评块一致不另起炉灶：占比
+    // 只算该轮已评答对、最大余数法合计100%，未评不拼入、覆盖率单列；
+    // 选错自评（推出来判断错/猜的蒙错）与选错想起方式单独记不进答对
+    // 占比。逐题日志按 q（开轮秒）分组对齐轮次汇总：新记录 history
+    // 带 roundId 直接对齐，旧记录按同模式+同组合+完成时间前最近一组
+    // 匹配（题数/答对数吻合优先）；对不上的轮次明说无逐题记录。
+    let roundRatingCache = null;
+    function computeRoundRatingStats(hist) {
+      ensureLearningData();
+      const cacheKey = (hist || []).length + "|" + appState.answerLog.length + "|" +
+        ((hist && hist.length) ? hist[hist.length - 1].t : 0);
+      if (roundRatingCache && roundRatingCache.key === cacheKey) return roundRatingCache.value;
+      const groups = new Map();
+      appState.answerLog.forEach((e) => {
+        if (!e || !e.q) return;
+        const g = groups.get(e.q) || { q: e.q, entries: [], mode: e.m === "zh" ? "zh" : "en",
+          scopeKey: String(e.s || "").split("+").filter(Boolean).sort().join("|"),
+          firstT: e.t, lastT: e.t };
+        g.entries.push(e); g.firstT = Math.min(g.firstT, e.t); g.lastT = Math.max(g.lastT, e.t);
+        groups.set(e.q, g);
+      });
+      const used = new Set();
+      const statsOf = (entries) => {
+        const st = { logTotal: entries.length, logCorrect: 0, logWrong: 0,
+          know: 0, derived: 0, guess: 0, ratedCorrect: 0,
+          wrongDerived: 0, wrongGuess: 0, ratedWrong: 0,
+          before: 0, after: 0, miss: 0, ratedRecallCorrect: 0,
+          wrongBefore: 0, wrongAfter: 0, wrongMiss: 0, ratedRecallWrong: 0 };
+        entries.forEach((e) => {
+          if (e.c === 1) {
+            st.logCorrect++;
+            if (e.g === 2) { st.know++; st.ratedCorrect++; }
+            else if (e.g === 1) { st.derived++; st.ratedCorrect++; }
+            else if (e.g === 0) { st.guess++; st.ratedCorrect++; }
+            if (e.h === 1) { st.before++; st.ratedRecallCorrect++; }
+            else if (e.h === 0) { st.after++; st.ratedRecallCorrect++; }
+            else if (e.h === 2) { st.miss++; st.ratedRecallCorrect++; }
+          } else {
+            st.logWrong++;
+            if (e.g === 1) { st.wrongDerived++; st.ratedWrong++; }
+            else if (e.g === 0) { st.wrongGuess++; st.ratedWrong++; }
+            if (e.h === 1) { st.wrongBefore++; st.ratedRecallWrong++; }
+            else if (e.h === 0) { st.wrongAfter++; st.ratedRecallWrong++; }
+            else if (e.h === 2) { st.wrongMiss++; st.ratedRecallWrong++; }
+          }
+        });
+        const sh = pctShares([st.know, st.derived, st.guess]);
+        st.knowPct = sh[0]; st.derivedPct = sh[1]; st.guessPct = sh[2];
+        const rh = pctShares([st.before, st.after, st.miss]);
+        st.beforePct = rh[0]; st.afterPct = rh[1]; st.missPct = rh[2];
+        const wh = pctShares([st.wrongDerived, st.wrongGuess]);
+        st.wrongDerivedPct = wh[0]; st.wrongGuessPct = wh[1];
+        st.selfCoveragePct = st.logCorrect ? Math.round((st.ratedCorrect / st.logCorrect) * 100) : null;
+        st.recallCoveragePct = st.logCorrect ? Math.round((st.ratedRecallCorrect / st.logCorrect) * 100) : null;
+        return st;
+      };
+      const result = (hist || []).map((h) => {
+        let g = null;
+        if (h.roundId && groups.has(h.roundId) && !used.has(h.roundId)) g = groups.get(h.roundId);
+        if (!g) {
+          const finishSec = Math.floor(h.t / 1000);
+          const scopeKey = quizHistoryGroupKeyOf(h);
+          const mode = h.mode === "zh" ? "zh" : "en";
+          let best = null, bestScore = -Infinity;
+          groups.forEach((cand) => {
+            if (used.has(cand.q) || cand.mode !== mode || cand.scopeKey !== scopeKey) return;
+            if (cand.q > finishSec + 5 || cand.lastT > finishSec + 300) return;
+            const correct = cand.entries.filter((e) => e.c === 1).length;
+            let score = cand.lastT;
+            if (cand.entries.length === h.total) score += 1e12;
+            if (correct === h.correct) score += 1e11;
+            score -= Math.abs(cand.entries.length - h.total) * 1e9;
+            if (score > bestScore) { bestScore = score; best = cand; }
+          });
+          g = best;
+        }
+        if (!g) return null;
+        used.add(g.q);
+        return statsOf(g.entries);
+      });
+      roundRatingCache = { key: cacheKey, value: result };
+      return result;
+    }
+    function roundRatingSummaryText(st) {
+      if (!st) return "这一轮没有逐题自评记录（早期轮次或未记日志），自评/想起方式样本不足、不下判断";
+      const self = st.ratedCorrect
+        ? "自评已评答对 " + st.ratedCorrect + "/" + st.logCorrect + " 题：真会 " + st.knowPct +
+          "%、推出来 " + st.derivedPct + "%、猜的 " + st.guessPct + "%" +
+          (st.ratedCorrect < 5 ? "（已评不足5题，样本少仅供参考）" : "")
+        : "自评这一轮答对题都没评，样本不足";
+      const recall = st.ratedRecallCorrect
+        ? "想起方式已评答对 " + st.ratedRecallCorrect + "/" + st.logCorrect + " 题：先想起 " +
+          st.beforePct + "%、看选项想起 " + st.afterPct + "%、看选项也没想起 " + st.missPct + "%" +
+          (st.ratedRecallCorrect < 5 ? "（已评不足5题，样本少仅供参考）" : "")
+        : "想起方式这一轮答对题都没评，样本不足";
+      const wrong = st.ratedWrong
+        ? "；选错自评单独算：已评 " + st.ratedWrong + " 题，推出来 " + st.wrongDerivedPct +
+          "%（判断错）、猜的 " + st.wrongGuessPct + "%（蒙错）" : "";
+      return self + "；" + recall + wrong;
     }
     function renderQuizHistory() {
       ensureLearningData();
@@ -5749,8 +5938,50 @@
             learnEvalHtml("反应评价：第一轮反应看隔天保留的熟练度，后续轮次反应变快看以练代学的巩固效果，两者都算；全部轮次都在图里，之前几天的数据没有丢。")
           : '<p class="learn-note">这个组合还没有记录，测一轮后这里会画反应走势。</p>') +
         '</div>';
+      // v2.73 每轮自评/想起方式：与正确率/反应同组合全部轮次
+      const groupRatingStats = computeRoundRatingStats(hist)
+        .filter((_, i) => quizHistoryGroupKeyOf(hist[i]) === quizHistoryGroupKey);
+      const roundTrendHtml = (kind) => {
+        const isSelf = kind === "self";
+        const ratedOf = (st) => st ? (isSelf ? st.ratedCorrect : st.ratedRecallCorrect) : 0;
+        const maxRated = Math.max(1, ...groupRatingStats.map(ratedOf));
+        const cols = groupHist.map((h, i) => {
+          const st = groupRatingStats[i];
+          const rated = ratedOf(st);
+          const height = rated ? Math.max(6, Math.round((rated / maxRated) * 84)) : 0;
+          const counts = !st ? [0,0,0] : isSelf ? [st.know, st.derived, st.guess] : [st.before, st.after, st.miss];
+          const part = (cls, n) => n > 0 && rated
+            ? '<div class="' + cls + '" style="height:' + Math.max(2, Math.round(height * n / rated)) + 'px"></div>' : "";
+          const title = formatLearnDateTime(h.t) + " " + (h.mode === "zh" ? "中选英" : "英选中") +
+            (groupMarks[i].isFirst ? " 当天第一轮" : " 巩固轮第" + groupMarks[i].roundOfDay + "轮") +
+            " 正确率 " + h.accuracy + "% · " + roundRatingSummaryText(st);
+          return '<div class="learn-self-col" title="' + escapeHtml(title) + '">' +
+            '<div class="learn-self-stack">' + part("know", counts[0]) + part("derived", counts[1]) +
+            part("guess", counts[2]) + '</div></div>';
+        }).join("");
+        const ratedRounds = groupRatingStats.filter((st) => ratedOf(st) > 0).length;
+        const smallRounds = groupRatingStats.filter((st) => ratedOf(st) > 0 && ratedOf(st) < 5).length;
+        const noLogRounds = groupRatingStats.filter((st) => !st).length;
+        const title = isSelf ? "每轮自评走势：真会 / 推出来 / 猜的" : "每轮想起方式走势：先想起 / 看选项想起 / 看选项也没想起";
+        const legend = isSelf ? "深蓝真会 · 浅黄推出来 · 浅红猜的" : "深蓝先想起 · 浅黄看选项想起 · 浅红看选项也没想起";
+        return '<div class="learn-section"><div class="learn-section-title">「' + escapeHtml(groupLabel) +
+          '」全部 ' + groupHist.length + ' 轮' + title + '</div>' +
+          '<div class="learn-bars-scroll"><div class="learn-self-trend learn-round-trend" role="img" aria-label="' +
+          title + '">' + cols + '</div></div>' +
+          '<div class="learn-legend"><span>一柱=一轮，柱高=该轮已评答对题数，段高=占比</span><span>' + legend + '</span>' +
+          '<span style="margin-left:auto">左旧 → 右新 · 可横向滚动</span></div>' +
+          '<p class="learn-note">百分比只算每一轮已评答对、合计100%，未评不拼入，覆盖率在下面全部轮次明细每轮单列；选错自评单独算不进答对占比。' +
+          (ratedRounds ? "这个组合有 " + ratedRounds + " 轮评过" + (isSelf ? "自评" : "想起方式") + "。" : "这个组合还没有" + (isSelf ? "自评" : "想起方式") + "记录，样本不足、不下判断，测验答完顺手点一下就会记。") +
+          (smallRounds ? "其中 " + smallRounds + " 轮已评不足5题，样本少、那几柱仅供参考。" : "") +
+          (noLogRounds ? noLogRounds + " 轮没有逐题记录（早期轮次），图里为空柱。" : "") + '</p>' +
+          learnEvalHtml(isSelf
+            ? "自评评价：第一轮真会段看隔天保留是否踏实，巩固轮真会段变长看以练代学有没有把推出来/猜的推成真会，全部轮次一起看。"
+            : "想起方式评价：先想起段变长说明回忆在变踏实，看选项想起段长是认读依赖，第一轮与巩固轮都算、全部轮次一起看。") +
+          '</div>';
+      };
       const rows = [...recent].reverse().map((h, ri) => {
         const mark = recentMarks[recent.length - 1 - ri];
+        const ratingSt = groupRatingStats[recent.length - 1 - ri];
         return '<div class="learn-row"><div class="learn-row-main">' +
           '<div class="learn-row-title"><span class="learn-mode-chip' + (h.mode === "zh" ? " zh" : "") + '">' +
             (h.mode === "zh" ? "中选英" : "英选中") + '</span>' +
@@ -5761,6 +5992,7 @@
             ' 题 · 答对平均反应 <span class="learn-reaction-strong">' +
             (h.avgReactionSec === null || h.avgReactionSec === undefined ? "—" : h.avgReactionSec + " 秒") +
             '</span> · 整轮 <span class="learn-reaction-strong">' + formatLearnDuration(h.durationSec) + '</span></div>' +
+          '<div class="learn-row-sub">' + escapeHtml(roundRatingSummaryText(ratingSt)) + '</div>' +
         '</div><div class="learn-row-pct">' + h.accuracy + '%</div></div>';
       }).join("");
       body.innerHTML = learnGroupTitle("一眼结论") + learnVerdictHtml() +
@@ -5785,12 +6017,15 @@
           '<span style="margin-left:auto">左旧 → 右新 · 可横向滚动</span></div>' +
           '<p class="learn-note">' + trendSentence + '</p>' +
           learnEvalHtml("走势评价：第一轮柱看隔天保留、巩固轮柱看反复练的进步，全部轮次一起分析，不以第一轮为唯一标准。") + '</div>' +
-        reactionSectionHtml +
-        learnMasteryGroupHtml() + learnSelfGroupHtml() +
-        learnRhythmGroupHtml() + learnRankGroupHtml() +
-        learnGroupTitle("全部轮次明细") +
+        reactionSectionHtml + roundTrendHtml("self") + roundTrendHtml("recall") +
+        // v2.74 泰英：需要连一起看的放一起不要分散——全部轮次明细
+        // 不再垫底，移到按词库组合走势组内紧跟正确率/反应/自评/
+        // 想起方式走势，同一组合的图和每轮明细连着看。
         '<div class="learn-section"><div class="learn-section-title">「' + escapeHtml(groupLabel) + '」全部 ' + recent.length + ' 轮明细</div>' +
-          '<div class="learn-rows-scroll">' + rows + '</div></div>' + capNote;
+          '<p class="learn-note">紧跟上面四张走势图：每一轮的正确率、反应、自评与想起方式在这里逐轮对着看。</p>' +
+          '<div class="learn-rows-scroll">' + rows + '</div></div>' +
+        learnMasteryGroupHtml() + learnSelfGroupHtml() +
+        learnRhythmGroupHtml() + learnRankGroupHtml() + capNote;
     }
 
     // =========================================================================
@@ -6044,12 +6279,13 @@
         const seenHist = new Set();
         root.quizHistory.forEach((h) => {
           if (!h || typeof h !== "object") return;
-          const t = Number(h.t);
+          let t = Number(h.t);
+          if (Number.isFinite(t) && t > 0 && t < 1e11) t *= 1000; // v2.76 秒级归一毫秒
           const total = Math.floor(Number(h.total));
           if (!Number.isFinite(t) || t <= 0 || !Number.isFinite(total) || total < 1 || total > 1000) return;
           const correct = Math.min(total, Math.max(0, Math.floor(Number(h.correct) || 0)));
           let scopes = Array.isArray(h.scopes)
-            ? h.scopes.map((x) => String(x || "")).filter((x) => /^[A-Za-z0-9_+-]+$/.test(x))
+            ? h.scopes.flatMap((x) => String(x || "").split("+")).filter((x) => /^[A-Za-z0-9_-]+$/.test(x))
             : [];
           if (!scopes.length && typeof h.scope === "string" && /^[A-Za-z0-9_+-]+$/.test(h.scope)) {
             scopes = h.scope.split("+").filter(Boolean);
@@ -6068,6 +6304,7 @@
             scopeLabel: typeof h.scopeLabel === "string" && h.scopeLabel.trim()
               ? h.scopeLabel.trim().slice(0, 160) : scopes.join(" + "),
             total, correct,
+            roundId: Number.isFinite(Number(h.roundId)) && Number(h.roundId) > 0 ? Number(h.roundId) : null,
             accuracy: Math.round((correct / total) * 100),
             avgReactionSec: h.avgReactionSec !== null && h.avgReactionSec !== undefined &&
               Number.isFinite(avgRaw) && avgRaw >= 0 && avgRaw <= 60
@@ -6164,7 +6401,7 @@
           // v2.46 干扰类型 d：S形状相近 M意思相近 D派生同族 P同词性 T同天/相邻天
           // W个人弱词，三个干扰用 / 分隔；旧备份无此字段照常导入，非法值丢弃。
           const dRaw = e.d !== undefined ? e.d : e.distractorTags;
-          if (typeof dRaw === "string" && /^[SMDPTWNK\/]{1,32}$/.test(dRaw)) entry.d = dRaw;
+          if (typeof dRaw === "string" && /^[SMDPTWNKF\/]{1,32}$/.test(dRaw)) entry.d = dRaw;
           // 回忆自评 h：1没看选项想起/0看了选项才想起/2看了选项也没想起
           // （v2.47 历史 h=1选项前想起/0没想起同值兼容）；u/v 历史分段用时。
           // 兼容长键，旧备份无此字段照常导入、非法丢弃。
@@ -11127,8 +11364,40 @@
       if (fam.known.has(w.id)) return 2;
       return fam.practiced.has(w.id) ? 1 : 0;
     }
+    // v2.75 干扰质量评分（泰英：英选中/中选英选项尽量有干扰有难度，
+    // 同首字母词多的天中选英却只有一个同首字母选项，一眼能排除）：档内不再
+    // 只按熟悉度排（会把同首字母/形近词挤掉），改按混淆度评分——同首
+    // 字母（中选英英文选项直接可见，权重最高）、强形近/形近、共同前缀、
+    // 词长相近、同词性、意思相近、同族、相邻天、个人弱词叠加；熟悉度
+    // 只作小额扣分（没练过仍占便宜、已掌握熟悉最多占 1 个的上限不变），
+    // 同分靠预先打乱保持随机。防歧义口径不变：意思完全相同/高度重叠
+    // 绝不进同一题，不做纯蒙二选一。
+    function distractorQuality(target, w, mode, weakSet) {
+      const x = target.word.toLowerCase(), y = w.word.toLowerCase();
+      let q = 0;
+      if (x[0] && x[0] === y[0]) q += mode === "zh" ? 46 : 18;
+      if (isFormSimilarStrong(y, x)) q += 52;
+      else if (isFormSimilar(y, x)) q += 34;
+      const cp = commonPrefixLen(x, y);
+      if (cp >= 3) q += 20; else if (cp === 2) q += 10;
+      const ld = Math.abs(x.length - y.length);
+      if (ld === 0) q += 12; else if (ld === 1) q += 8; else if (ld === 2) q += 3;
+      if (w.pos && w.pos === target.pos) q += 16;
+      if (meaningNear(w.meaning, target.meaning)) q += mode === "zh" ? 24 : 36;
+      if (isSameFamily(target, w)) q += 30;
+      if (Math.abs(w.day - target.day) <= 1) q += 6;
+      if (weakSet && weakSet.has(w.id)) q += 10;
+      return q;
+    }
+    function orderDistractors(list, target, mode, weakSet, fam) {
+      return shuffleArray(list)
+        .map((w, i) => ({ w, i, q: distractorQuality(target, w, mode, weakSet) - familiarityScore(w, fam) * 8 }))
+        .sort((a, b) => b.q - a.q || a.i - b.i)
+        .map(o => o.w);
+    }
     // 干扰类型标签：S形状相近 M意思相近 D派生同族 P同词性 T同天/相邻天
     // W个人弱词 N没练过 K已掌握熟悉（v2.60 熟悉度，分析排除法依赖）
+    // F同首字母（v2.75，中选英防只有一个同首字母一眼排除）
     function distractorTagsOf(target, w, weakSet, fam) {
       let t = "";
       if (isFormSimilar(w.word, target.word)) t += "S";
@@ -11141,6 +11410,8 @@
         const sc = familiarityScore(w, fam);
         if (sc === 0) t += "N"; else if (sc === 2) t += "K";
       }
+      if (w.word[0] && target.word[0] &&
+          w.word[0].toLowerCase() === target.word[0].toLowerCase()) t += "F";
       return t;
     }
     // v2.14 中选英选干扰项：拼写相近优先（同英选中形近口径：编辑距离≤2/共同子串≥4
@@ -11179,12 +11450,15 @@
       const weakSet = distractorWeakSet();
       const fam = distractorFamiliarity();
       const isBad = w => seen.has(w.id) || w.word.toLowerCase() === target.word.toLowerCase() ||
-        meaningInterchangeable(w.meaning, target.meaning, w.pos, target.pos);
+        meaningInterchangeable(w.meaning, target.meaning, w.pos, target.pos) ||
+        pool.some(o => o.word.toLowerCase() === w.word.toLowerCase() ||
+          meaningInterchangeable(o.meaning, w.meaning, o.pos, w.pos));
       // v2.46 每档限取（默认最多2个）混合来源，不让三个干扰全同类难到挫败；
-      // v2.60 档内没练过优先（打乱后按熟悉度稳定排序），已掌握熟悉最多占1个
+      // v2.60 已掌握熟悉最多占1个；v2.75 档内按混淆度评分排序（同首字母/
+      // 形近/词长/同词性/义近优先，熟悉度小额扣分，没练过仍占便宜）
       const addFrom = (list, maxTake, bypassKnownCap) => {
         let took = 0;
-        const ordered = shuffleArray(list).sort((a, b) => familiarityScore(a, fam) - familiarityScore(b, fam));
+        const ordered = orderDistractors(list, target, "zh", weakSet, fam);
         for (const w of ordered) {
           if (pool.length >= 3 || took >= (maxTake || 2)) break;
           if (isBad(w)) continue;
@@ -11262,22 +11536,33 @@
         return pools;
       };
       // v2.46 档位混合：形近/同族/义近/个人弱词/相邻天杂揉，每档限取2个
+      // v2.75 档位强化：同首字母优先档打头 + 同首字母补齐档，中选英不再
+      // 出现只有一个同首字母选项、一眼排除的题（同首字母候选足够时至少2个）
+      // 0. 同首字母且词长相近/同词性/形近（英文选项最容易混的一档）
+      addFrom(cachedPool("z0", () => VOCAB_DATA.filter(w =>
+        w.word[0].toLowerCase() === target.word[0].toLowerCase() &&
+        (Math.abs(w.word.length - target.word.length) <= 2 || w.pos === target.pos ||
+         isFormSimilar(w.word, target.word)))));
       // 1. 同天或相邻天且强拼写相近/派生同族
       addFrom(cachedPool("z1", () => VOCAB_DATA.filter(w => Math.abs(w.day - target.day) <= 1 &&
         (isFormSimilarStrong(w.word, target.word) || isSameFamily(target, w)))));
       // 2. 全库强拼写相近/派生同族
       if (pool.length < 3) addFrom(cachedPool("z2", () => VOCAB_DATA.filter(w =>
         isFormSimilarStrong(w.word, target.word) || isSameFamily(target, w))));
+      // 2b. 同首字母补齐（词长差≤3）：前面档位没凑够同首字母时先补它
+      if (pool.length < 3) addFrom(cachedPool("z8", () => VOCAB_DATA.filter(w =>
+        w.word[0].toLowerCase() === target.word[0].toLowerCase() &&
+        Math.abs(w.word.length - target.word.length) <= 3)), 3);
       // 3. 释义相近：同词性且释义共享汉字（重叠已排除，不两解）
       if (pool.length < 3) addFrom(cachedPool("z5", () => VOCAB_DATA.filter(w =>
         w.pos === target.pos && meaningNear(w.meaning, target.meaning))));
       // 4. 她错过/推猜过的弱词里形近或义近或同词性的
       if (pool.length < 3) addFrom(VOCAB_DATA.filter(w => weakSet.has(w.id) &&
         (isFormSimilar(w.word, target.word) || meaningNear(w.meaning, target.meaning) || w.pos === target.pos)));
-      // 5. 同天/相邻天的其他词
-      if (pool.length < 3) addFrom(cachedPool("z6", () => VOCAB_DATA.filter(w => Math.abs(w.day - target.day) <= 1)));
-      // 6. 全库拼写相近
+      // 5. 全库拼写相近（v2.75 提前到相邻天泛选之前，形近优先于同天）
       if (pool.length < 3) addFrom(formPools().zForm);
+      // 6. 同天/相邻天的其他词
+      if (pool.length < 3) addFrom(cachedPool("z6", () => VOCAB_DATA.filter(w => Math.abs(w.day - target.day) <= 1)));
       // 7. 同词性的词
       if (pool.length < 3) addFrom(cachedPool("z7", () => VOCAB_DATA.filter(w => w.pos === target.pos)));
       // 8. 全库补齐（不限取，保证凑满3个）
@@ -11300,11 +11585,12 @@
         meaningInterchangeable(w.meaning, target.meaning, w.pos, target.pos) ||
         pool.some(o => o.word.toLowerCase() === w.word.toLowerCase() ||
           meaningInterchangeable(o.meaning, w.meaning, o.pos, w.pos));
-      // v2.60 档内没练过的中文释义优先，已掌握熟悉释义三个干扰最多占1个，
-      // 防靠排除认识的另外三个选剩下（全库补齐兜底档除外保证凑满）
+      // v2.60 已掌握熟悉释义三个干扰最多占1个，防靠排除认识的另外三个
+      // 选剩下（全库补齐兜底档除外保证凑满）；v2.75 档内按混淆度评分
+      // 排序（义近同词性/同族/形近同首字母/词长相近优先，熟悉度小额扣分）
       const addFrom = (list, maxTake, bypassKnownCap) => {
         let took = 0;
-        const ordered = shuffleArray(list).sort((a, b) => familiarityScore(a, fam) - familiarityScore(b, fam));
+        const ordered = orderDistractors(list, target, "en", weakSet, fam);
         for (const w of ordered) {
           if (pool.length >= 3 || took >= (maxTake || 2)) break;
           if (isBad(w)) continue;
@@ -11322,15 +11608,19 @@
       // 1. 同天或相邻天且强字形相近/派生同族
       addFrom(cachedPool(1, () => VOCAB_DATA.filter(w => Math.abs(w.day - target.day) <= 1 &&
         (isStrongSimilar(w) || isSameFamily(target, w)))));
-      // 2. 意思相近且同词性（释义共享汉字，重叠已排除不两解）
-      if (pool.length < 3) addFrom(cachedPool(2, () => VOCAB_DATA.filter(w =>
-        w.pos === target.pos && meaningNear(w.meaning, target.meaning))));
-      // 3. 她错过/推猜过的弱词里形近或义近或同词性的
-      if (pool.length < 3) addFrom(VOCAB_DATA.filter(w => weakSet.has(w.id) &&
-        (isSimilar(w) || meaningNear(w.meaning, target.meaning) || w.pos === target.pos)));
-      // 4. 全库强字形相近/派生同族
+      // 2. 全库强字形相近/派生同族（v2.75 提前：同族释义最容易混）
       if (pool.length < 3) addFrom(cachedPool(4, () => VOCAB_DATA.filter(w =>
         isStrongSimilar(w) || isSameFamily(target, w))));
+      // 3. 意思相近且同词性（释义共享汉字，重叠已排除不两解）
+      if (pool.length < 3) addFrom(cachedPool(2, () => VOCAB_DATA.filter(w =>
+        w.pos === target.pos && meaningNear(w.meaning, target.meaning))));
+      // 3b. 同首字母且同词性/词长相近（v2.75 新增，形状字母相近优先）
+      if (pool.length < 3) addFrom(cachedPool(8, () => VOCAB_DATA.filter(w =>
+        w.word[0].toLowerCase() === target.word[0].toLowerCase() &&
+        (w.pos === target.pos || Math.abs(w.word.length - target.word.length) <= 2))));
+      // 4. 她错过/推猜过的弱词里形近或义近或同词性的
+      if (pool.length < 3) addFrom(VOCAB_DATA.filter(w => weakSet.has(w.id) &&
+        (isSimilar(w) || meaningNear(w.meaning, target.meaning) || w.pos === target.pos)));
       // 5. 同天/相邻天的其他词
       if (pool.length < 3) addFrom(cachedPool(3, () => VOCAB_DATA.filter(w => Math.abs(w.day - target.day) <= 1)));
       // 6. related_words 里的词 + 同首字母同词性的词
@@ -12716,7 +13006,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "1.7";
+    const WEB_VERSION = "1.8";
     let changelogLoaded = false;
 
     function isInAppShell() {
