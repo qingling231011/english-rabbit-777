@@ -1,8 +1,8 @@
 {
   "changelogUrl": "https://raw.githubusercontent.com/qingling231011/english-rabbit-777/main/CHANGELOG.md",
-  "releaseNotes": "v1.8：同步专升本700词 v2.73–v2.76 网页改动——按词库组合每轮自评/想起方式走势图与明细、全部轮次明细移到组合走势组内、干扰项强化（同首字母/形近/词长/义近优先，中选英至少2个同首字母干扰，意思相同不进同一题）、第一轮判定修复（同日同组合同模式只有第一轮深蓝实心、后续淡色巩固轮，历史按逐题日志重判）。777词库/词频序/v1.7分天分组/进度/语音资源包 v1.0 未动，旧备份可直接导入。",
+  "releaseNotes": "v1.9：同步专升本700词 v2.77–v2.95 网页改动——全页面键盘快捷键（六页签右侧淡色小字提示、测验任意键去模糊+↑/↓框选+Space/Enter确认、主键盘1~4选选项小键盘不选、自评小键盘可用、无ABCD/W/S）、各页签保持离开时样子、闪卡/错题本最后一排常规滚动顶齐且连读结束不弹、测验第一题卡顶对齐、去掉补学新增词入口（历史标签保留）、学习数据唯一完成轮不再误显还没测过、短语/拓展弹窗音标跟在词后（777用自身词库音标拼）、语音包新版单独Release口径与打开弹窗自动比对版本（777包仍v1.0不用重装）、按钮焦点圈修复。777词库/词频序/v1.7分天分组/进度/语音资源包 v1.0 未动，旧备份可直接导入。",
   "webDownloadUrl": "https://raw.githubusercontent.com/qingling231011/english-rabbit-777/main/index.html",
-  "webVersion": "1.8",
+  "webVersion": "1.9",
   "voicePack": {
     "version": "1.0",
     "url": "https://github.com/qingling231011/english-rabbit-777/releases/download/voice-pack-v1/english-rabbit-777-voice-pack-v1.zip",
