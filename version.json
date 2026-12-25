@@ -1,8 +1,8 @@
 {
   "changelogUrl": "https://raw.githubusercontent.com/qingling231011/english-rabbit-777/main/CHANGELOG.md",
-  "releaseNotes": "v1.9：同步专升本700词 v2.77–v2.95 网页改动——全页面键盘快捷键（六页签右侧淡色小字提示、测验任意键去模糊+↑/↓框选+Space/Enter确认、主键盘1~4选选项小键盘不选、自评小键盘可用、无ABCD/W/S）、各页签保持离开时样子、闪卡/错题本最后一排常规滚动顶齐且连读结束不弹、测验第一题卡顶对齐、去掉补学新增词入口（历史标签保留）、学习数据唯一完成轮不再误显还没测过、短语/拓展弹窗音标跟在词后（777用自身词库音标拼）、语音包新版单独Release口径与打开弹窗自动比对版本（777包仍v1.0不用重装）、按钮焦点圈修复。777词库/词频序/v1.7分天分组/进度/语音资源包 v1.0 未动，旧备份可直接导入。",
+  "releaseNotes": "v2.0：同步专升本700词 v2.96–v3.07 网页改动——小键盘7/9左右切换页签、词库下拉打开当前选中项居中、选词库暂存确认（点开始使用才应用、点空白取消）、连读时返回顶部固定右下角不跳、英选中/中选英大数字只显示最近一次第一轮、学习数据已验证间隔漏斗/巩固成本趋势/自评想起最近日期口径/首测反应中位数/图表刻度日期统一、学习数据顺序重排、闪卡Shift连读3遍、拓展短语整条链接弹卡音标释义齐全、方向键框选与连读当前卡同一焦点、学习情况总评图文版、手机/触屏不显示快捷键提示。777词库/词频序/v1.7分天分组/进度/语音资源包 v1.0 未动，旧备份可直接导入。",
   "webDownloadUrl": "https://raw.githubusercontent.com/qingling231011/english-rabbit-777/main/index.html",
-  "webVersion": "1.9",
+  "webVersion": "2.0",
   "voicePack": {
     "version": "1.0",
     "url": "https://github.com/qingling231011/english-rabbit-777/releases/download/voice-pack-v1/english-rabbit-777-voice-pack-v1.zip",
